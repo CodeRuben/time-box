@@ -13,7 +13,13 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
-import type { ComponentProps } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+} from "react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -38,10 +44,9 @@ const NAV_ICONS = {
 
 const NAV_APPEARANCE = {
   rail: {
-    base: "flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-[11px] font-medium leading-tight transition-colors duration-150 ease-out",
-    active:
-      "bg-background text-foreground shadow-sm dark:bg-sky-500/30 dark:text-sky-200",
-    idle: "hover:bg-background/80 hover:text-foreground dark:hover:bg-sky-500/15 dark:hover:text-sky-200",
+    base: "relative z-10 flex flex-col items-center gap-1 rounded-md px-1 py-2 text-center text-[11px] font-medium leading-tight transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+    active: "text-rail-active-foreground",
+    idle: "text-rail-foreground hover:bg-rail-hover hover:text-rail-active-foreground",
     largeIcon: true,
   },
   sheet: {
@@ -53,7 +58,7 @@ const NAV_APPEARANCE = {
 } as const;
 
 export const RAIL_TOOL_BUTTON_CLASS =
-  "text-muted-foreground hover:bg-background/80 hover:text-foreground";
+  "text-rail-foreground hover:bg-rail-hover hover:text-rail-active-foreground";
 
 const CHROME_HREFS = [...PAGE_FEATURES.map((feature) => feature.href), "/settings"];
 
@@ -202,6 +207,132 @@ export function NavItemIcon({
   );
 }
 
+function useSlidingRailIndicator(activeHref: string | null) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const activeHrefRef = useRef<string | null>(activeHref);
+  const wasVisibleRef = useRef(false);
+
+  const syncIndicator = useCallback((href: string | null, allowAnimate: boolean) => {
+    const indicator = indicatorRef.current;
+    if (!indicator) return;
+
+    if (!href) {
+      wasVisibleRef.current = false;
+      indicator.style.opacity = "0";
+      delete indicator.dataset.animate;
+      return;
+    }
+
+    const activeEl = itemRefs.current[href];
+    if (!activeEl) return;
+
+    // Only animate between visible active items so initial load and returns from /settings don't slide from a stale position.
+    if (allowAnimate && wasVisibleRef.current) {
+      indicator.dataset.animate = "true";
+    } else {
+      delete indicator.dataset.animate;
+    }
+
+    wasVisibleRef.current = true;
+    indicator.style.height = `${activeEl.offsetHeight}px`;
+    indicator.style.transform = `translateY(${activeEl.offsetTop}px)`;
+    indicator.style.opacity = "1";
+  }, []);
+
+  useLayoutEffect(() => {
+    activeHrefRef.current = activeHref;
+    syncIndicator(activeHref, true);
+  }, [activeHref, syncIndicator]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let initialObservation = true;
+    const observer = new ResizeObserver(() => {
+      if (initialObservation) {
+        initialObservation = false;
+        return;
+      }
+      syncIndicator(activeHrefRef.current, false);
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [syncIndicator]);
+
+  return { containerRef, indicatorRef, itemRefs };
+}
+
+function NavLinkItem({
+  item,
+  isActive,
+  appearance,
+  onNavigate,
+  ref,
+}: {
+  item: NavItem;
+  isActive: boolean;
+  appearance: keyof typeof NAV_APPEARANCE;
+  onNavigate?: () => void;
+  ref?: (el: HTMLAnchorElement | null) => void;
+}) {
+  const styles = NAV_APPEARANCE[appearance];
+
+  return (
+    <Link
+      ref={ref}
+      href={item.href}
+      onClick={onNavigate}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(styles.base, isActive ? styles.active : styles.idle)}
+    >
+      <NavItemIcon featureKey={item.key} large={styles.largeIcon} />
+      {item.label}
+    </Link>
+  );
+}
+
+function RailNavLinks({
+  items,
+  pathname,
+  onNavigate,
+}: {
+  items: NavItem[];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const activeItem = items.find((item) => isNavItemActive(pathname, item.href));
+  const { containerRef, indicatorRef, itemRefs } = useSlidingRailIndicator(
+    activeItem?.href ?? null
+  );
+
+  return (
+    <div ref={containerRef} className="relative flex flex-col gap-1">
+      <span
+        ref={indicatorRef}
+        aria-hidden="true"
+        style={{ opacity: 0 }}
+        className="pointer-events-none absolute inset-x-0 top-0 rounded-md bg-rail-active shadow-sm dark:shadow-none will-change-transform data-[animate=true]:transition-transform data-[animate=true]:duration-[160ms] data-[animate=true]:ease-in-out motion-reduce:data-[animate=true]:transition-none"
+      />
+
+      {items.map((item) => (
+        <NavLinkItem
+          key={item.href}
+          item={item}
+          isActive={item.href === activeItem?.href}
+          appearance="rail"
+          onNavigate={onNavigate}
+          ref={(el) => {
+            itemRefs.current[item.href] = el;
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function NavLinks({
   items,
   pathname,
@@ -213,24 +344,25 @@ export function NavLinks({
   appearance: keyof typeof NAV_APPEARANCE;
   onNavigate?: () => void;
 }) {
-  const styles = NAV_APPEARANCE[appearance];
-
-  return items.map((item) => {
-    const isActive = isNavItemActive(pathname, item.href);
-
+  if (appearance === "rail") {
     return (
-      <Link
-        key={item.href}
-        href={item.href}
-        onClick={onNavigate}
-        aria-current={isActive ? "page" : undefined}
-        className={cn(styles.base, isActive ? styles.active : styles.idle)}
-      >
-        <NavItemIcon featureKey={item.key} large={styles.largeIcon} />
-        {item.label}
-      </Link>
+      <RailNavLinks
+        items={items}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
     );
-  });
+  }
+
+  return items.map((item) => (
+    <NavLinkItem
+      key={item.href}
+      item={item}
+      isActive={isNavItemActive(pathname, item.href)}
+      appearance={appearance}
+      onNavigate={onNavigate}
+    />
+  ));
 }
 
 export function NavigationLoadingLinks({ compact = false }: { compact?: boolean }) {
@@ -245,9 +377,9 @@ export function NavigationLoadingLinks({ compact = false }: { compact?: boolean 
 
   return (
     <div className="flex flex-col items-center gap-2 px-1.5" aria-hidden>
-      <span className="h-12 w-12 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
-      <span className="h-12 w-12 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
-      <span className="h-12 w-12 animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
+      <span className="h-12 w-12 animate-pulse rounded-md bg-rail-hover motion-reduce:animate-none" />
+      <span className="h-12 w-12 animate-pulse rounded-md bg-rail-hover motion-reduce:animate-none" />
+      <span className="h-12 w-12 animate-pulse rounded-md bg-rail-hover motion-reduce:animate-none" />
     </div>
   );
 }

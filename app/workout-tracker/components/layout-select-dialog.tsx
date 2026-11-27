@@ -101,7 +101,7 @@ export function LayoutSelectDialog({
                   className={cn(
                     "rounded-xl border p-4 text-left shadow-sm transition-colors",
                     isSelected
-                      ? "border-emerald-500/35 bg-emerald-500/[0.07] ring-1 ring-emerald-500/15"
+                      ? "border-primary/40 bg-primary/[0.06] ring-1 ring-primary/20"
                       : "border-border/70 bg-card hover:border-border hover:bg-muted/25",
                   )}
                 >
@@ -116,7 +116,7 @@ export function LayoutSelectDialog({
                     </div>
                     {isSelected && (
                       <Check
-                        className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                        className="size-5 shrink-0 text-primary"
                         strokeWidth={2.5}
                         aria-hidden
                       />

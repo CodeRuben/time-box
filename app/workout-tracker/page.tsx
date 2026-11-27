@@ -83,7 +83,7 @@ function WorkoutTrackerPageContent() {
               type="button"
               variant="outline"
               size="icon"
-              className="size-11 active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
               onClick={() => setIsInsightsOpen(true)}
               aria-label="Workout Insights"
               title="Workout Insights"

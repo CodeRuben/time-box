@@ -125,8 +125,8 @@ export function AppShell({ children }: AppShellProps) {
     );
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-background md:bg-muted">
-      <aside className="hidden h-full w-[4.75rem] shrink-0 flex-col text-muted-foreground md:flex">
+    <div className="flex h-dvh overflow-hidden bg-background md:bg-rail-bg">
+      <aside className="hidden h-full w-[4.75rem] shrink-0 flex-col text-rail-foreground md:flex">
         <div className="flex shrink-0 items-center justify-center px-1 pt-5 pb-5">
           <Link href="/" aria-label="Timebox" className="text-current">
             <LogoMarkA />
@@ -149,25 +149,28 @@ export function AppShell({ children }: AppShellProps) {
             popoverSide="right"
             popoverAlign="start"
           />
-          <ThemeToggle variant="ghost" className={RAIL_TOOL_BUTTON_CLASS} />
+          <ThemeToggle
+            variant="ghost"
+            className={RAIL_TOOL_BUTTON_CLASS}
+            popoverSide="right"
+            popoverAlign="start"
+          />
         </div>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:py-3 md:pr-0 md:pl-0">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-l-2xl md:border md:border-r-0 md:border-border md:bg-background md:shadow-sm">
-          <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-4 backdrop-blur md:hidden">
-            {mobileHeader}
-            <div className="ml-auto flex items-center gap-1 sm:gap-2">
-              <AccountHeaderControl />
-              <ThemeToggle />
-            </div>
-          </header>
-          <div
-            ref={scrollRef}
-            className="min-h-0 flex-1 overflow-y-auto scrollbar-themed"
-          >
-            {children}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden md:border-l md:border-border md:bg-background">
+        <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-4 backdrop-blur md:hidden">
+          {mobileHeader}
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <AccountHeaderControl />
+            <ThemeToggle />
           </div>
+        </header>
+        <div
+          ref={scrollRef}
+          className="min-h-0 flex-1 overflow-y-auto scrollbar-themed"
+        >
+          {children}
         </div>
       </div>
     </div>

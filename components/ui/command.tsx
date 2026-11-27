@@ -50,11 +50,10 @@ function CommandDialog({
       </DialogHeader>
       <DialogContent
         className={cn(
-          "overflow-hidden border bg-popover p-0 text-popover-foreground shadow-xl dark:border-white/15 dark:bg-[oklch(0.24_0.04_255)] dark:shadow-[0_25px_60px_-12px_rgba(0,0,0,0.75)] dark:ring-1 dark:ring-white/12",
+          "overflow-hidden border bg-popover p-0 text-popover-foreground shadow-xl",
           className
         )}
         showCloseButton={showCloseButton}
-        overlayClassName="dark:bg-black/40"
       >
         <Command className="bg-transparent [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group]]:px-2 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
           {children}
@@ -71,7 +70,7 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-12 items-center gap-2 border-b border-border px-3 dark:border-white/12 dark:bg-black/25"
+      className="flex h-12 items-center gap-2 border-b border-border px-3"
     >
       <SearchIcon className="size-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input

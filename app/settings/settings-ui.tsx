@@ -263,7 +263,10 @@ export function SettingsSwitch({
     >
       <span
         className={cn(
-          "pointer-events-none inline-block rounded-full bg-card shadow-[0_1px_2px_rgba(0,0,0,0.12)] ring-1 ring-black/5 transition-transform duration-200 dark:bg-white dark:ring-white/15",
+          "pointer-events-none inline-block rounded-full shadow-[0_1px_2px_rgba(0,0,0,0.12)] ring-1 ring-black/5 transition-transform duration-200 dark:ring-foreground/15",
+          checked
+            ? "bg-primary-foreground"
+            : "bg-card dark:bg-foreground",
           size === "default" && "size-3.5",
           size === "md" && "size-3",
           size === "sm" && "size-2.5",

@@ -180,7 +180,7 @@ export function FocusBoard({
   const isEmpty = items.length === 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col rounded-md border border-input bg-card p-4 shadow-xs dark:bg-card/95 sm:p-5">
+    <div className="flex h-full min-h-0 flex-col rounded-md border border-input bg-card p-4 shadow-xs sm:p-5">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

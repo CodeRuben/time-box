@@ -9,7 +9,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 import { WORKOUT_TEMPLATES } from "../constants";
 import type { PreviousWorkoutEntry } from "../hooks/use-previous-workouts";
 import { TemplateSelectDialog } from "./template-select-dialog";
@@ -71,16 +70,12 @@ export function AddWorkoutPopover({
         <PopoverTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            variant="default"
             aria-expanded={isOpen}
             aria-haspopup="listbox"
-            className={cn(
-              "border-input data-placeholder:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground",
-              "bg-card dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-center gap-2 rounded-md border px-3 text-sm font-normal shadow-xs transition-[color,box-shadow]",
-              "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            )}
+            className="w-full"
           >
-            <Plus className="size-4 shrink-0 opacity-70" aria-hidden />
+            <Plus className="size-4 shrink-0" aria-hidden />
             <span>Add workout</span>
           </Button>
         </PopoverTrigger>

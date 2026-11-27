@@ -8,28 +8,53 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import {
+  DEFAULT_THEME_STATE,
+  PREFERRED_DARK_THEME_STORAGE_KEY,
+  PREFERRED_LIGHT_THEME_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  applyThemeSelection,
+  getCounterpartTheme,
+  getThemeMode,
+  resolveThemeState,
+  type DarkThemeId,
+  type LightThemeId,
+  type ThemeId,
+  type ThemeMode,
+  type ThemeState,
+} from "@/lib/themes";
 
-type Theme = "light" | "dark";
-const DEFAULT_THEME: Theme = "light";
-const THEME_STORAGE_KEY = "theme";
 const THEME_CHANGE_EVENT = "themechange";
 
 interface ThemeContextType {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  theme: ThemeId;
+  mode: ThemeMode;
+  preferredLight: LightThemeId;
+  preferredDark: DarkThemeId;
+  setTheme: (theme: ThemeId) => void;
   toggleTheme: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-function getStoredTheme() {
+let cachedThemeState: ThemeState = DEFAULT_THEME_STATE;
+
+function getStoredThemeState(): ThemeState {
   if (typeof window === "undefined") {
-    return DEFAULT_THEME;
+    return DEFAULT_THEME_STATE;
   }
 
-  return localStorage.getItem(THEME_STORAGE_KEY) === "dark"
-    ? "dark"
-    : DEFAULT_THEME;
+  const next = resolveThemeState(localStorage);
+  if (
+    cachedThemeState.theme === next.theme &&
+    cachedThemeState.preferredLight === next.preferredLight &&
+    cachedThemeState.preferredDark === next.preferredDark
+  ) {
+    return cachedThemeState;
+  }
+
+  cachedThemeState = next;
+  return cachedThemeState;
 }
 
 function subscribeToThemeChanges(onStoreChange: () => void) {
@@ -42,9 +67,20 @@ function subscribeToThemeChanges(onStoreChange: () => void) {
   };
 }
 
-function applyTheme(newTheme: Theme) {
-  localStorage.setItem(THEME_STORAGE_KEY, newTheme);
-  document.documentElement.classList.toggle("dark", newTheme === "dark");
+function applyThemeToDocument(theme: ThemeId) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.classList.toggle(
+    "dark",
+    getThemeMode(theme) === "dark"
+  );
+}
+
+function persistTheme(newTheme: ThemeId) {
+  const next = applyThemeSelection(getStoredThemeState(), newTheme);
+  localStorage.setItem(THEME_STORAGE_KEY, next.theme);
+  localStorage.setItem(PREFERRED_LIGHT_THEME_STORAGE_KEY, next.preferredLight);
+  localStorage.setItem(PREFERRED_DARK_THEME_STORAGE_KEY, next.preferredDark);
+  applyThemeToDocument(next.theme);
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
@@ -63,20 +99,25 @@ function isTypeableElement(target: EventTarget | null) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const theme = useSyncExternalStore(
+  const state = useSyncExternalStore(
     subscribeToThemeChanges,
-    getStoredTheme,
-    () => DEFAULT_THEME
+    getStoredThemeState,
+    () => DEFAULT_THEME_STATE
   );
 
-  const updateTheme = useCallback((newTheme: Theme) => {
-    applyTheme(newTheme);
+  const mode = getThemeMode(state.theme);
+
+  useEffect(() => {
+    applyThemeToDocument(state.theme);
+  }, [state.theme]);
+
+  const setTheme = useCallback((newTheme: ThemeId) => {
+    persistTheme(newTheme);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    const newTheme = theme === "light" ? "dark" : "light";
-    updateTheme(newTheme);
-  }, [theme, updateTheme]);
+    persistTheme(getCounterpartTheme(getStoredThemeState()));
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -102,8 +143,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [toggleTheme]);
 
   const contextValue = useMemo(
-    () => ({ theme, setTheme: updateTheme, toggleTheme }),
-    [theme, updateTheme, toggleTheme]
+    () => ({
+      theme: state.theme,
+      mode,
+      preferredLight: state.preferredLight,
+      preferredDark: state.preferredDark,
+      setTheme,
+      toggleTheme,
+    }),
+    [state, mode, setTheme, toggleTheme]
   );
 
   // The script in layout.tsx handles the initial theme to prevent flash

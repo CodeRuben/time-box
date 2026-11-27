@@ -39,10 +39,10 @@ export function FocusBoardAddField({ onAdd }: FocusBoardAddFieldProps) {
       <div className="flex items-center justify-center pt-1">
         <Button
           type="button"
-          variant="ghost"
+          variant="default"
           size="sm"
           onClick={() => setOpen(true)}
-          className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
+          className="h-8 gap-1.5"
         >
           <Plus className="h-4 w-4" />
           Add item

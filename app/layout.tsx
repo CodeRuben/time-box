@@ -4,6 +4,7 @@ import "./globals.css";
 import { ThemeProviderWrapper } from "./components/theme-provider-wrapper";
 import { Providers } from "./components/providers";
 import { AppShell } from "./components/app-shell";
+import { getThemeInitScript } from "@/lib/themes";
 import { version } from "../package.json";
 
 const geistSans = Geist({
@@ -37,14 +38,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                const theme = localStorage.getItem('theme') || 'light';
-                if (theme === 'dark') {
-                  document.documentElement.classList.add('dark');
-                }
-              })();
-            `,
+            __html: getThemeInitScript(),
           }}
         />
       </head>
@@ -55,7 +49,7 @@ export default function RootLayout({
           <ThemeProviderWrapper>
             <AppShell>
               {children}
-              <footer className="text-center text-gray-400 text-sm py-4">
+              <footer className="text-center text-muted-foreground text-sm py-4">
                 v{version}
               </footer>
             </AppShell>

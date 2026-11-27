@@ -58,7 +58,7 @@ export function WorkoutInsightsFilters({
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/70 bg-white p-1 dark:bg-secondary">
+      <div className="grid grid-cols-4 gap-1 rounded-lg border border-border/70 bg-muted p-1">
         {PRESETS.map((option) => (
           <button
             key={option.id}
@@ -69,7 +69,7 @@ export function WorkoutInsightsFilters({
             className={cn(
               SEGMENT_CLASS,
               preset === option.id
-                ? "bg-zinc-100 text-foreground shadow-sm dark:bg-primary dark:text-primary-foreground dark:shadow-none"
+                ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -86,7 +86,7 @@ export function WorkoutInsightsFilters({
                 SEGMENT_CLASS,
                 "inline-flex items-center justify-center gap-1.5",
                 preset === null
-                  ? "bg-zinc-100 text-foreground shadow-sm dark:bg-primary dark:text-primary-foreground dark:shadow-none"
+                  ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
