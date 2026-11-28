@@ -62,7 +62,7 @@ export const DARK_THEMES: readonly ThemeOption<DarkThemeId, "dark">[] = [
     label: "Graphite",
     mode: "dark",
     swatch: {
-      background: "oklch(0.145 0 0)",
+      background: "#100f0f",
       primary: "oklch(0.96 0 0)",
       border: "oklch(0.305 0 0)",
     },
