@@ -2,6 +2,7 @@
 
 import { Eraser } from "lucide-react";
 import { type Workout } from "@/lib/use-workout-storage";
+import type { WorkoutTemplateDto } from "@/lib/workout-templates/types";
 import type { PreviousWorkoutEntry } from "../hooks/use-previous-workouts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,7 @@ interface SelectedDayCardProps {
   onOpenClearDialog: () => void;
   onAddWorkoutPopoverOpenChange: (open: boolean) => void;
   onAddBlankWorkout: () => void;
-  onSelectTemplate: (templateId: string) => void;
+  onSelectTemplate: (template: WorkoutTemplateDto) => void;
   onCopyPrevious: (workout: Workout) => void;
   previousWorkoutEntries: PreviousWorkoutEntry[];
   isPreviousWorkoutsLoading: boolean;

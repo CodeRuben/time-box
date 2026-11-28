@@ -365,9 +365,21 @@
   }
 }
 
+@keyframes template-rail-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
 @theme inline {
   --animate-collapsible-down: collapsible-down 0.2s ease-out;
   --animate-collapsible-up: collapsible-up 0.15s ease-out;
+  --animate-template-rail-in: template-rail-in 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 /* Custom easing curves — exposed as Tailwind `ease-*` utilities */

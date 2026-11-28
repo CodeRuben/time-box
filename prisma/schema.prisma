@@ -22,6 +22,7 @@ model User {
   sessions      Session[]
   plannerDays   PlannerDay[]
   workoutDays   WorkoutDay[]
+  workoutTemplates WorkoutTemplate[]
   books         Book[]
   featurePreferences UserFeaturePreference[]
   recurringFocusTasks RecurringFocusTask[]
@@ -110,6 +111,21 @@ model WorkoutDay {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, date])
+  @@index([userId])
+}
+
+model WorkoutTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  // Enum-like values validated at the API boundary: "unknown" | "resistance" | "cardio" | "hybrid".
+  type      String   @default("unknown")
+  // JSON-serialized ordered string[] of exercise names.
+  exercises String   @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 

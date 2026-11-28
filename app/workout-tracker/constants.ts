@@ -1,7 +1,10 @@
-import type { WorkoutDotType, WorkoutType } from "@/lib/use-workout-storage";
+import type { WorkoutDotType, WorkoutType } from "@/lib/workout-day-data";
 
 export const WEEKDAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const MAX_CALENDAR_DOTS = 4;
+
+export const PRIMARY_DIALOG_ACTION_CLASS =
+  "active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100";
 
 export const WORKOUT_TYPE_META: Record<
   WorkoutDotType,
@@ -32,48 +35,23 @@ export const WORKOUT_TYPE_META: Record<
   },
 };
 
-export interface WorkoutTemplate {
-  id: string;
-  name: string;
-  type: WorkoutType;
-  exercises: string[];
-}
+export function getWorkoutTypeDisplay(type: WorkoutType): {
+  label: string;
+  iconClass: string;
+  dotClass: string | null;
+} {
+  if (type === "unknown") {
+    return {
+      label: "Unspecified",
+      iconClass: "bg-muted text-muted-foreground",
+      dotClass: null,
+    };
+  }
 
-export const WORKOUT_TEMPLATES: WorkoutTemplate[] = [
-  {
-    id: "basic-strength-foundation",
-    name: "Basic Strength Foundation",
-    type: "resistance",
-    exercises: [
-      "12 Pushups",
-      "12 Bodyweight Squats",
-      "10 Sumo Squats",
-      "10 Inverted Rows",
-      "10 Romanian Deadlifts",
-    ],
-  },
-  {
-    id: "hiit-circuit",
-    name: "HIIT Circuit",
-    type: "hybrid",
-    exercises: [
-      "12 Inverted row",
-      "8 Sumo squats",
-      "12 Pushups",
-      "10 Bodyweight Squat",
-      "10 Snatch & press",
-    ],
-  },
-  {
-    id: "upper-body-routine",
-    name: "Upper Body Routine",
-    type: "resistance",
-    exercises: [
-      "Pushups - 48-28",
-      "Pushups - 36-25",
-      "Tricep extensions - 40-25-16",
-      "Inverse row - 36-24",
-      "Inverse row - 33-23",
-    ],
-  },
-];
+  const meta = WORKOUT_TYPE_META[type];
+  return {
+    label: meta.label,
+    iconClass: meta.calendarIconClass,
+    dotClass: meta.dotClass,
+  };
+}

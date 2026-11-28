@@ -3,14 +3,15 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { Workout } from "@/lib/use-workout-storage";
+import type { WorkoutTemplateDto } from "@/lib/workout-templates/types";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { WORKOUT_TEMPLATES } from "../constants";
 import type { PreviousWorkoutEntry } from "../hooks/use-previous-workouts";
+import { useWorkoutTemplates } from "../hooks/use-workout-templates";
 import { TemplateSelectDialog } from "./template-select-dialog";
 import { CopyWorkoutDialog } from "./copy-workout-dialog";
 
@@ -21,7 +22,7 @@ interface AddWorkoutPopoverProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onAddBlankWorkout: () => void;
-  onSelectTemplate: (templateId: string) => void;
+  onSelectTemplate: (template: WorkoutTemplateDto) => void;
   onCopyPrevious: (workout: Workout) => void;
   previousWorkoutEntries: PreviousWorkoutEntry[];
   isPreviousWorkoutsLoading: boolean;
@@ -40,10 +41,25 @@ export function AddWorkoutPopover({
 }: AddWorkoutPopoverProps) {
   const [isTemplateDialogOpen, setIsTemplateDialogOpen] = useState(false);
   const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false);
+  const {
+    templates,
+    isLoading: isTemplatesLoading,
+    isSaving: isTemplateSaving,
+    error: templatesError,
+    isAuthenticated,
+    isAuthLoading,
+    reload: reloadTemplates,
+    createTemplate,
+    updateTemplate,
+    deleteTemplate,
+  } = useWorkoutTemplates();
 
-  const handleExistingTemplateClick = () => {
+  const handleTemplatesClick = () => {
     onOpenChange(false);
     setIsTemplateDialogOpen(true);
+    if (isAuthenticated) {
+      void reloadTemplates();
+    }
   };
 
   const handleCopyPreviousClick = () => {
@@ -54,10 +70,6 @@ export function AddWorkoutPopover({
   const handleNewWorkoutClick = () => {
     onAddBlankWorkout();
     onOpenChange(false);
-  };
-
-  const handleTemplateSelect = (templateId: string) => {
-    onSelectTemplate(templateId);
   };
 
   const handleCopySelect = (workout: Workout) => {
@@ -90,9 +102,9 @@ export function AddWorkoutPopover({
               role="option"
               aria-selected={false}
               className={menuItemClass}
-              onClick={handleExistingTemplateClick}
+              onClick={handleTemplatesClick}
             >
-              Existing template
+              Templates
             </button>
             <button
               type="button"
@@ -118,8 +130,16 @@ export function AddWorkoutPopover({
       <TemplateSelectDialog
         open={isTemplateDialogOpen}
         onOpenChange={setIsTemplateDialogOpen}
-        templates={WORKOUT_TEMPLATES}
-        onSelectTemplate={handleTemplateSelect}
+        templates={templates}
+        isLoading={isTemplatesLoading}
+        isSaving={isTemplateSaving}
+        error={templatesError}
+        isAuthenticated={isAuthenticated}
+        isAuthLoading={isAuthLoading}
+        onSelectTemplate={onSelectTemplate}
+        onCreateTemplate={createTemplate}
+        onUpdateTemplate={updateTemplate}
+        onDeleteTemplate={deleteTemplate}
       />
       <CopyWorkoutDialog
         open={isCopyDialogOpen}

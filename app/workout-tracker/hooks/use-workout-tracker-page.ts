@@ -18,7 +18,7 @@ import {
   type WorkoutType,
   useWorkoutStorage,
 } from "@/lib/use-workout-storage";
-import { WORKOUT_TEMPLATES } from "../constants";
+import type { WorkoutTemplateDto } from "@/lib/workout-templates/types";
 import { usePreviousWorkouts } from "./use-previous-workouts";
 
 function cycleSubtaskStatus(
@@ -112,12 +112,7 @@ export function useWorkoutTrackerPage() {
     setIsAddWorkoutPopoverOpen(open);
   };
 
-  const handleTemplateSelected = (templateId: string) => {
-    const template = WORKOUT_TEMPLATES.find((item) => item.id === templateId);
-    if (!template) {
-      return;
-    }
-
+  const handleTemplateSelected = (template: WorkoutTemplateDto) => {
     addWorkout({
       type: template.type,
       name: template.name,
