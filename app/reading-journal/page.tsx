@@ -90,10 +90,10 @@ function ReadingJournalContent() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 lg:mb-8">
           <div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
+            <h1 className="text-[32px] font-bold leading-tight text-foreground">
               Books
             </h1>
-            <p className="mt-2 text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               Track what you read, day by day.
             </p>
           </div>

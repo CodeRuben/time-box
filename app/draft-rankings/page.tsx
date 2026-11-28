@@ -24,8 +24,10 @@ function DraftRankingsPageContent() {
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 p-4 md:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Draft</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-[32px] font-semibold leading-tight tracking-tight">
+            Draft
+          </h1>
+          <p className="text-xs text-muted-foreground">
             {rankings.draftMode
               ? "Click a player when they are selected. Click again to undo. Reset restores the original board."
               : "Drag players to reorder your board. Use position, team, and signal filters to highlight matches without changing the order."}

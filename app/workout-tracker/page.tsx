@@ -71,10 +71,10 @@ function WorkoutTrackerPageContent() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-foreground">
+            <h1 className="text-[32px] font-bold leading-tight text-foreground">
               Workout Tracker
             </h1>
-            <p className="text-muted-foreground mt-2">
+            <p className="mt-2 text-sm text-muted-foreground">
               Track workouts by day and review past activity.
             </p>
           </div>
