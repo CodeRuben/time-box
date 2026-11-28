@@ -6,6 +6,7 @@ import {
   type BookSortColumn,
   type BookSortDirection,
 } from "@/lib/book-table-sort";
+import { getProgressPercent } from "@/lib/reading-progress";
 import type { BookSummaryView } from "@/lib/reading-journal-types";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ import {
   BookCoverThumb,
   BookRowTitleLink,
   RatingBadge,
+  ReadingProgressBar,
   TagsButton,
   bookHref,
   getPageCountLabel,
@@ -81,14 +83,17 @@ function MobileSortControls({
 function BookMobileRow({
   book,
   showFinishedOn,
+  showProgress,
   onOpenTags,
 }: {
   book: BookSummaryView;
   showFinishedOn: boolean;
+  showProgress: boolean;
   onOpenTags: (book: BookSummaryView) => void;
 }) {
   const href = bookHref(book.id);
   const pageCount = getPageCountLabel(book);
+  const percent = getProgressPercent(book.currentPage, book.totalPages);
 
   return (
     <li>
@@ -119,6 +124,9 @@ function BookMobileRow({
                   </span>
                 ) : null}
               </div>
+              {showProgress && percent !== null ? (
+                <ReadingProgressBar percent={percent} className="w-16" />
+              ) : null}
               {showFinishedOn && book.finishedOn ? (
                 <p className="text-xs tabular-nums text-muted-foreground">
                   Finished {formatShortDate(book.finishedOn)}
@@ -134,6 +142,7 @@ function BookMobileRow({
 
 export function BookMobileList({
   books,
+  showProgress,
   showFinishedOn,
   onOpenTags,
   column,
@@ -141,6 +150,7 @@ export function BookMobileList({
   onSort,
 }: {
   books: BookSummaryView[];
+  showProgress: boolean;
   showFinishedOn: boolean;
   onOpenTags: (book: BookSummaryView) => void;
   column: BookSortColumn;
@@ -161,6 +171,7 @@ export function BookMobileList({
             key={book.id}
             book={book}
             showFinishedOn={showFinishedOn}
+            showProgress={showProgress}
             onOpenTags={onOpenTags}
           />
         ))}

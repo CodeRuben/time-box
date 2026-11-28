@@ -41,18 +41,21 @@ function BookLogLists({
     <div className="space-y-8">
       <BookStatusSection
         title="Reading"
+        status="reading"
         books={booksByStatus.reading}
         paginated={false}
         onOpenTags={onOpenTags}
       />
       <BookStatusSection
         title="Finished"
+        status="finished"
         books={booksByStatus.finished}
         showFinishedOn
         onOpenTags={onOpenTags}
       />
       <BookStatusSection
         title="Abandoned"
+        status="abandoned"
         books={booksByStatus.abandoned}
         onOpenTags={onOpenTags}
       />

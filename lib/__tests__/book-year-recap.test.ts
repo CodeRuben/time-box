@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { BookSummaryView } from "../reading-journal-types";
-import { getBookYearRecap } from "../book-year-recap";
+import {
+  averageKnownPageCount,
+  getBookYearRecap,
+  getFinishedBooksForYear,
+} from "../book-year-recap";
 
 function makeBook(
   overrides: Partial<BookSummaryView> = {}
@@ -93,5 +97,54 @@ describe("getBookYearRecap", () => {
 
     expect(recap.currentlyReading).toBe(2);
     expect(recap.averageRating).toBeNull();
+  });
+});
+
+describe("getFinishedBooksForYear", () => {
+  it("matches the recap membership, including undated finished books", () => {
+    const books = [
+      makeBook({ id: "undated", status: "finished", finishedOn: null }),
+      makeBook({ id: "dated", status: "finished", finishedOn: "2026-03-01" }),
+      makeBook({
+        id: "last-year",
+        status: "finished",
+        finishedOn: "2025-12-31",
+      }),
+    ];
+
+    expect(
+      getFinishedBooksForYear(books, 2026)
+        .map((book) => book.id)
+        .sort()
+    ).toEqual(["dated", "undated"]);
+  });
+});
+
+describe("averageKnownPageCount", () => {
+  it("skips books with no page count instead of treating them as zero", () => {
+    const books = [
+      makeBook({
+        id: "one",
+        status: "finished",
+        finishedOn: "2026-02-01",
+        totalPages: 250,
+      }),
+      makeBook({
+        id: "two",
+        status: "finished",
+        finishedOn: "2026-04-01",
+        totalPages: 150,
+      }),
+      makeBook({
+        id: "unknown",
+        status: "finished",
+        finishedOn: "2026-06-01",
+        totalPages: null,
+      }),
+    ];
+
+    expect(averageKnownPageCount(getFinishedBooksForYear(books, 2026))).toBe(
+      200
+    );
   });
 });

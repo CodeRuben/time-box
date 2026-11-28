@@ -1,61 +1,203 @@
-import { getBookYearRecap } from "@/lib/book-year-recap";
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Star } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  averageKnownPageCount,
+  getBookYearRecap,
+  getFinishedBooksForYear,
+  knownPageCount,
+} from "@/lib/book-year-recap";
+import { formatRating } from "@/lib/reading-progress";
 import type { BookSummaryView } from "@/lib/reading-journal-types";
+import { BookCoverThumb, bookHref } from "./book-table-cells";
 
 interface YearRecapProps {
   books: BookSummaryView[];
   year: number;
 }
 
-function formatAverageRating(averageRating: number | null): string {
-  if (averageRating === null) return "—";
-  return `${averageRating.toFixed(2).replace(/\.?0+$/, "")} ★`;
+const MAX_FOLIO_COVERS = 10;
+const SHELF_MIN_PX = 38;
+const SHELF_RANGE_PX = 22;
+
+// Covers don't store a sampled accent, so the shelf cap uses a stable hue.
+const SHELF_ACCENTS = [
+  "#0284c7",
+  "#0d9488",
+  "#16a34a",
+  "#ca8a04",
+  "#ea580c",
+  "#e11d48",
+  "#9333ea",
+  "#4f46e5",
+];
+
+function shelfAccent(bookId: string): string {
+  let hash = 0;
+  for (let index = 0; index < bookId.length; index++) {
+    hash = (hash * 31 + bookId.charCodeAt(index)) >>> 0;
+  }
+  return SHELF_ACCENTS[hash % SHELF_ACCENTS.length];
 }
 
-function finishedLabel(count: number): string {
-  return count === 1 ? "Book finished" : "Books finished";
+function formatAverageRating(averageRating: number | null): string {
+  if (averageRating === null) return "—";
+  return `${averageRating.toFixed(2).replace(/\.?0+$/, "")}/5`;
 }
 
 export function YearRecap({ books, year }: YearRecapProps) {
   const recap = getBookYearRecap(books, year);
-  const stats = [
-    {
-      label: finishedLabel(recap.finishedBooks),
-      value: recap.finishedBooks.toLocaleString(),
-    },
-    { label: "Pages finished", value: recap.finishedPages.toLocaleString() },
-    { label: "Avg rating", value: formatAverageRating(recap.averageRating) },
-    { label: "Reading now", value: recap.currentlyReading.toLocaleString() },
-  ];
+  const finishedThisYear = [...getFinishedBooksForYear(books, year)].sort(
+    (a, b) => (b.finishedOn ?? "").localeCompare(a.finishedOn ?? "")
+  );
+  const shelfCovers = finishedThisYear.slice(0, MAX_FOLIO_COVERS);
+  const [hoveredBookId, setHoveredBookId] = useState<string | null>(null);
+
+  const activeBook =
+    shelfCovers.find((book) => book.id === hoveredBookId) ??
+    shelfCovers[0] ??
+    null;
+  const avgPagesPerBook = averageKnownPageCount(finishedThisYear);
+  const knownPages = shelfCovers.flatMap((book) => {
+    const pages = knownPageCount(book);
+    return pages === null ? [] : [pages];
+  });
+  const maxPages = Math.max(1, ...knownPages);
 
   return (
     <section
       aria-label={`${year} reading recap`}
-      className="mb-8 rounded-xl border border-border/70 bg-muted/30 px-4 py-4 sm:flex sm:px-0 sm:py-0"
+      className="mb-8 border-y border-border py-5"
     >
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:shrink-0 sm:flex-col sm:items-center sm:justify-center sm:px-6 sm:py-5 sm:text-center">
-        <span className="text-xl font-black tracking-tight text-foreground sm:text-2xl">
-          {year}
-        </span>
-        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:mt-0.5 sm:leading-tight">
-          Reading log
-        </span>
-      </p>
-      <div
-        aria-hidden
-        className="my-3 border-t border-dashed border-border sm:my-0 sm:border-t-0 sm:border-l"
-      />
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:min-w-0 sm:flex-1 sm:grid-cols-4 sm:gap-4 sm:px-6 sm:py-5">
-        {stats.map((stat) => (
-          <div key={stat.label} className="min-w-0">
-            <dt className="text-[10px] font-medium uppercase leading-tight tracking-[0.14em] text-muted-foreground">
-              {stat.label}
-            </dt>
-            <dd className="mt-1 text-lg font-semibold tabular-nums tracking-tight text-foreground">
-              {stat.value}
-            </dd>
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            {year} Annual Folio
+          </p>
+          <div className="mt-1.5 flex items-baseline gap-3">
+            <span className="text-4xl font-bold tabular-nums tracking-tight text-foreground">
+              {recap.finishedBooks.toLocaleString()}
+            </span>
+            <span className="text-lg font-medium tracking-tight text-muted-foreground">
+              {recap.finishedBooks === 1
+                ? "book finished this year"
+                : "books finished this year"}
+            </span>
           </div>
-        ))}
-      </dl>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs">
+            <p className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-sky-500" aria-hidden />
+              <span className="font-semibold tabular-nums text-foreground">
+                {recap.finishedPages.toLocaleString()}
+              </span>
+              <span className="text-muted-foreground">pages</span>
+            </p>
+            <p className="flex items-center gap-1.5">
+              <Star
+                className="size-3 fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400"
+                aria-hidden
+              />
+              <span className="font-semibold tabular-nums text-foreground">
+                {formatAverageRating(recap.averageRating)}
+              </span>
+              <span className="text-muted-foreground">avg</span>
+            </p>
+            <p className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-emerald-500" aria-hidden />
+              <span className="font-semibold tabular-nums text-foreground">
+                {recap.currentlyReading.toLocaleString()}
+              </span>
+              <span className="text-muted-foreground">reading</span>
+            </p>
+            {avgPagesPerBook !== null && (
+              <p className="flex items-center gap-2">
+                <span className="size-2 rounded-full bg-violet-500" aria-hidden />
+                <span className="font-semibold tabular-nums text-foreground">
+                  {avgPagesPerBook.toLocaleString()}p
+                </span>
+                <span className="text-muted-foreground">avg length</span>
+              </p>
+            )}
+          </div>
+        </div>
+
+        {shelfCovers.length > 0 && (
+          <div className="flex flex-col items-start gap-2.5 lg:items-end">
+            <div className="flex items-end gap-1.5 border-b border-foreground/20 px-1 pb-1.5">
+              {shelfCovers.map((book) => {
+                const isSelected = activeBook?.id === book.id;
+                const pages = knownPageCount(book);
+                // No recorded length has no ratio, so the spine stays at the short end.
+                const heightPx =
+                  pages === null
+                    ? SHELF_MIN_PX
+                    : Math.round(SHELF_MIN_PX + (pages / maxPages) * SHELF_RANGE_PX);
+                return (
+                  <Link
+                    key={book.id}
+                    href={bookHref(book.id)}
+                    onMouseEnter={() => setHoveredBookId(book.id)}
+                    onFocus={() => setHoveredBookId(book.id)}
+                    aria-label={
+                      book.author
+                        ? `${book.title} by ${book.author}`
+                        : book.title
+                    }
+                    className={cn(
+                      "flex w-[1.85rem] cursor-pointer flex-col items-center rounded-[2px] outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-sky-500 motion-reduce:transition-none",
+                      isSelected ? "-translate-y-1.5" : "hover:-translate-y-0.5"
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className="mb-0.5 h-[3px] w-full rounded-full transition-opacity duration-150 motion-reduce:transition-none"
+                      style={{
+                        backgroundColor: shelfAccent(book.id),
+                        opacity: isSelected ? 1 : 0.45,
+                      }}
+                    />
+                    <span
+                      className="block w-full overflow-hidden rounded-[2px]"
+                      style={{ height: `${heightPx}px` }}
+                    >
+                      <BookCoverThumb
+                        book={book}
+                        className={cn(
+                          "block h-full w-full rounded-[2px] shadow-none transition-opacity duration-150 ease-out motion-reduce:transition-none",
+                          isSelected
+                            ? "opacity-100 ring-1 ring-foreground/40"
+                            : "opacity-80 hover:opacity-100"
+                        )}
+                      />
+                    </span>
+                  </Link>
+                );
+              })}
+              {finishedThisYear.length > shelfCovers.length && (
+                <span className="flex h-10 items-center pl-1 font-mono text-[11px] tabular-nums text-muted-foreground">
+                  +{finishedThisYear.length - shelfCovers.length}
+                </span>
+              )}
+            </div>
+            {activeBook && (
+              <p className="max-w-md truncate font-mono text-[11px] text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {activeBook.title}
+                </span>
+                {activeBook.author ? ` · ${activeBook.author}` : ""}
+                {activeBook.totalPages ? ` · ${activeBook.totalPages}p` : ""}
+                {activeBook.rating !== null
+                  ? ` · ${formatRating(activeBook.rating)}/5`
+                  : ""}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

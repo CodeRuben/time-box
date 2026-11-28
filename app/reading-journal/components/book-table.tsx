@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   sortBooks,
@@ -24,9 +18,8 @@ import {
   type BookTablePageSize,
 } from "@/lib/book-table-pagination";
 import { getProgressPercent } from "@/lib/reading-progress";
-import type { BookSummaryView } from "@/lib/reading-journal-types";
+import type { BookStatus, BookSummaryView } from "@/lib/reading-journal-types";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -36,10 +29,10 @@ import {
 } from "@/components/ui/select";
 import { BookMobileList } from "./book-mobile-list";
 import {
-  BOOK_ROW_INTERACTION_CLASS,
   BookCoverThumb,
   BookRowTitleLink,
   RatingBadge,
+  ReadingProgressBar,
   TagsButton,
   bookHref,
   formatShortDate,
@@ -49,50 +42,21 @@ import {
 
 interface BookTableProps {
   books: BookSummaryView[];
+  status: BookStatus;
   showFinishedOn?: boolean;
   paginated?: boolean;
   onOpenTags: (book: BookSummaryView) => void;
 }
 
-function getProgressPercentLabel(book: BookSummaryView): string | null {
-  if (book.status !== "reading") return null;
-  const percent = getProgressPercent(book.currentPage, book.totalPages);
-  return percent !== null ? `${percent}%` : null;
-}
-
-function ProgressMeter({ book }: { book: BookSummaryView }) {
-  const percentLabel = getProgressPercentLabel(book);
-  const detail = getProgressDetail(book);
-  const label = percentLabel ?? detail;
-
-  return (
-    <span className="inline-flex max-w-full flex-wrap items-center rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground">
-      {label}
-      {percentLabel && detail !== percentLabel && (
-        <span className="ml-1.5 font-normal text-muted-foreground">
-          {detail}
-        </span>
-      )}
-    </span>
-  );
-}
-
-function SortIcon({
-  active,
-  direction,
-}: {
-  active: boolean;
-  direction: BookSortDirection;
-}) {
-  if (!active) {
-    return <ArrowUpDown className="size-3 opacity-40" aria-hidden />;
+function formatLedgerProgress(book: BookSummaryView): string {
+  if (book.status === "finished") {
+    return book.totalPages ? `${book.totalPages}p` : "done";
   }
-
-  return direction === "asc" ? (
-    <ArrowUp className="size-3" aria-hidden />
-  ) : (
-    <ArrowDown className="size-3" aria-hidden />
-  );
+  const detail = getProgressDetail(book);
+  if (book.status !== "reading") return detail;
+  const percent = getProgressPercent(book.currentPage, book.totalPages);
+  if (percent === null) return detail;
+  return `${percent}% · ${detail}`;
 }
 
 function SortableHeader({
@@ -101,7 +65,6 @@ function SortableHeader({
   activeColumn,
   direction,
   onSort,
-  className,
   align = "left",
 }: {
   label: string;
@@ -109,7 +72,6 @@ function SortableHeader({
   activeColumn: BookSortColumn;
   direction: BookSortDirection;
   onSort: (column: BookSortColumn) => void;
-  className?: string;
   align?: "left" | "right";
 }) {
   const active = activeColumn === column;
@@ -119,23 +81,28 @@ function SortableHeader({
       aria-sort={
         active ? (direction === "asc" ? "ascending" : "descending") : "none"
       }
-      className={cn("pb-0", align === "right" && "text-right", className)}
+      className={cn("px-3 py-2", align === "right" && "text-right")}
     >
       <button
         type="button"
         onClick={() => onSort(column)}
         className={cn(
-          "inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium uppercase tracking-[0.14em]",
+          "inline-flex cursor-pointer items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-[0.16em]",
           "text-muted-foreground transition-colors duration-150 ease-out",
           "[@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-          "focus-visible:outline-none focus-visible:text-foreground",
-          active && "text-foreground",
+          "focus-visible:text-foreground focus-visible:outline-none",
+          active && "text-foreground underline underline-offset-4",
           align === "right" && "w-full justify-end",
           "motion-reduce:transition-none"
         )}
       >
         {label}
-        <SortIcon active={active} direction={direction} />
+        {active &&
+          (direction === "asc" ? (
+            <ArrowUp className="size-2.5" aria-hidden />
+          ) : (
+            <ArrowDown className="size-2.5" aria-hidden />
+          ))}
       </button>
     </th>
   );
@@ -143,42 +110,72 @@ function SortableHeader({
 
 function BookTableRow({
   book,
+  rowNumber,
   showFinishedOn,
+  showProgress,
   onOpenTags,
 }: {
   book: BookSummaryView;
+  rowNumber: string;
   showFinishedOn: boolean;
+  showProgress: boolean;
   onOpenTags: (book: BookSummaryView) => void;
 }) {
   const href = bookHref(book.id);
+  const percent = getProgressPercent(book.currentPage, book.totalPages);
 
   return (
-    <tr className={cn("relative", BOOK_ROW_INTERACTION_CLASS)}>
-      <td className="py-2 pl-1 pr-3 sm:pl-2">
+    <tr className="group relative cursor-pointer transition-colors duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/35 focus-within:bg-muted/35 motion-reduce:transition-none">
+      <td className="relative py-2.5 pl-2 pr-2 font-mono text-[11px] tabular-nums text-muted-foreground/55">
+        <span
+          aria-hidden
+          className="absolute inset-y-1.5 left-0 w-[2px] origin-center scale-y-0 rounded-full bg-sky-500 transition-transform duration-150 ease-out group-hover:scale-y-100 group-focus-within:scale-y-100 motion-reduce:transition-none"
+        />
+        {rowNumber}
+      </td>
+      <td className="px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
-          <BookCoverThumb book={book} />
-          <BookRowTitleLink href={href} className="block truncate">
+          <BookCoverThumb
+            book={book}
+            className="h-10 w-[1.7rem] rounded-[2px] shadow-none"
+          />
+          <BookRowTitleLink
+            href={href}
+            className="block truncate text-[15px] font-medium tracking-[-0.015em] group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4"
+          >
             {book.title}
           </BookRowTitleLink>
         </div>
       </td>
-      <td className="max-w-[12rem] truncate px-3 py-2 text-sm text-muted-foreground">
-        {book.author || "Author unknown"}
+      <td className="max-w-[12rem] truncate px-3 py-2.5 text-sm text-muted-foreground">
+        {book.author || "—"}
       </td>
-      <td className="px-3 py-2">
-        <ProgressMeter book={book} />
+      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-foreground/80">
+        {showProgress && percent !== null ? (
+          <div className="flex flex-col gap-1">
+            <span>{formatLedgerProgress(book)}</span>
+            <ReadingProgressBar percent={percent} className="w-24" />
+          </div>
+        ) : (
+          formatLedgerProgress(book)
+        )}
       </td>
-      <td className="px-3 py-2">
-        <RatingBadge rating={book.rating} />
+      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs tabular-nums text-foreground">
+        <RatingBadge
+          rating={book.rating}
+          variant="compact"
+          showScale
+          className="font-mono"
+        />
       </td>
-      <td className="px-3 py-2">
-        <TagsButton book={book} onOpenTags={onOpenTags} />
+      <td className="px-3 py-2.5">
+        <TagsButton book={book} labeled onOpenTags={onOpenTags} />
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-right text-xs tabular-nums text-muted-foreground">
+      <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-muted-foreground">
         {formatShortDate(book.startedOn)}
       </td>
       {showFinishedOn && (
-        <td className="whitespace-nowrap px-3 py-2 text-right text-xs tabular-nums text-muted-foreground">
+        <td className="whitespace-nowrap px-3 py-2.5 text-right font-mono text-[11px] tabular-nums text-foreground/80">
           {formatShortDate(book.finishedOn)}
         </td>
       )}
@@ -188,6 +185,7 @@ function BookTableRow({
 
 export function BookTable({
   books,
+  status,
   showFinishedOn = false,
   paginated = true,
   onOpenTags,
@@ -199,7 +197,8 @@ export function BookTable({
     showFinishedOn ? "desc" : "asc"
   );
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<BookTablePageSize>(BOOK_TABLE_PAGE_SIZE);
+  const [pageSize, setPageSize] =
+    useState<BookTablePageSize>(BOOK_TABLE_PAGE_SIZE);
 
   function handleSort(nextColumn: BookSortColumn) {
     if (nextColumn === column) {
@@ -231,17 +230,17 @@ export function BookTable({
   const pageItems = paginated
     ? paginateItems(sortedBooks, currentPage, pageSize)
     : sortedBooks;
-  const { first: firstVisibleBook, last: lastVisibleBook } = getVisibleBookRange(
-    sortedBooks.length,
-    currentPage,
-    pageSize
-  );
+  const { first: firstVisibleBook, last: lastVisibleBook } =
+    getVisibleBookRange(sortedBooks.length, currentPage, pageSize);
   const headers = visibleSortColumns(showFinishedOn);
+  const startIndex = (currentPage - 1) * pageSize;
+  const showProgress = status === "reading";
 
   return (
     <div className="space-y-4">
       <BookMobileList
         books={pageItems}
+        showProgress={showProgress}
         showFinishedOn={showFinishedOn}
         onOpenTags={onOpenTags}
         column={column}
@@ -252,7 +251,10 @@ export function BookTable({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-border/70">
+            <tr className="border-y border-foreground/20">
+              <th className="w-10 py-2 pl-2 pr-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+                No.
+              </th>
               {headers.map((header) => (
                 <SortableHeader
                   key={header.value}
@@ -261,18 +263,19 @@ export function BookTable({
                   activeColumn={column}
                   direction={direction}
                   onSort={handleSort}
-                  className={header.headerClassName}
                   align={header.align}
                 />
               ))}
             </tr>
           </thead>
-          <tbody className="[&_tr]:border-b [&_tr]:border-border/50 [&_tr:last-child]:border-b-0">
-            {pageItems.map((book) => (
+          <tbody className="divide-y divide-border/60 border-b border-foreground/15">
+            {pageItems.map((book, index) => (
               <BookTableRow
                 key={book.id}
                 book={book}
+                rowNumber={String(startIndex + index + 1).padStart(2, "0")}
                 showFinishedOn={showFinishedOn}
+                showProgress={showProgress}
                 onOpenTags={onOpenTags}
               />
             ))}
@@ -281,65 +284,60 @@ export function BookTable({
       </div>
 
       {paginated && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="text-sm tabular-nums text-muted-foreground">
-              Showing {firstVisibleBook}–{lastVisibleBook} of{" "}
-              {sortedBooks.length}{" "}
-              {sortedBooks.length === 1 ? "book" : "books"}
-            </p>
-            <div className="flex items-center gap-2">
-              <Label
-                htmlFor="book-table-page-size"
-                className="text-sm font-normal text-muted-foreground"
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-mono text-xs text-muted-foreground">
+          <div className="flex items-center gap-4">
+            <span className="tabular-nums">
+              {String(firstVisibleBook).padStart(2, "0")}–
+              {String(lastVisibleBook).padStart(2, "0")} /{" "}
+              {String(sortedBooks.length).padStart(2, "0")}
+            </span>
+            <Select
+              value={String(pageSize)}
+              onValueChange={handlePageSizeChange}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Books per page"
+                className="h-7 w-[6.25rem] rounded-none border-0 border-b border-border bg-transparent px-1 font-mono text-xs shadow-none"
               >
-                Per page
-              </Label>
-              <Select
-                value={String(pageSize)}
-                onValueChange={handlePageSizeChange}
-              >
-                <SelectTrigger
-                  id="book-table-page-size"
-                  size="sm"
-                  aria-label="Books per page"
-                  className="w-[4.5rem]"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {BOOK_TABLE_PAGE_SIZE_OPTIONS.map((size) => (
-                    <SelectItem key={size} value={String(size)}>
-                      {size}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {BOOK_TABLE_PAGE_SIZE_OPTIONS.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size} / pg
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="flex items-center gap-2">
             <Button
               type="button"
-              variant="outline"
-              size="icon-sm"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 font-mono text-xs"
               onClick={() => setPage(Math.max(1, currentPage - 1))}
               disabled={currentPage <= 1}
-              aria-label="Go to previous page"
+              aria-label="Prev page"
             >
-              <ChevronLeft className="size-4" />
+              <ChevronLeft className="size-3.5" aria-hidden />
+              Prev
             </Button>
-            <p className="min-w-[6.5rem] text-center text-sm tabular-nums text-foreground">
-              Page {currentPage} of {pageCount}
-            </p>
+            <span className="tabular-nums text-foreground">
+              {currentPage}/{pageCount}
+            </span>
             <Button
               type="button"
-              variant="outline"
-              size="icon-sm"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 font-mono text-xs"
               onClick={() => setPage(Math.min(pageCount, currentPage + 1))}
               disabled={currentPage >= pageCount}
-              aria-label="Go to next page"
+              aria-label="Next page"
             >
-              <ChevronRight className="size-4" />
+              Next
+              <ChevronRight className="size-3.5" aria-hidden />
             </Button>
           </div>
         </div>

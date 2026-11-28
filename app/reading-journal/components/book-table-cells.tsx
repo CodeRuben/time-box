@@ -15,46 +15,15 @@ import { BookCoverImage } from "./book-cover-image";
 export const SORT_COLUMNS: {
   value: BookSortColumn;
   label: string;
-  headerClassName: string;
   align?: "left" | "right";
 }[] = [
-  {
-    value: "title",
-    label: "Book",
-    headerClassName: "py-2 pl-1 pr-3 sm:pl-2",
-  },
-  {
-    value: "author",
-    label: "Author",
-    headerClassName: "px-3 py-2",
-  },
-  {
-    value: "progress",
-    label: "Progress",
-    headerClassName: "px-3 py-2",
-  },
-  {
-    value: "rating",
-    label: "Rating",
-    headerClassName: "px-3 py-2",
-  },
-  {
-    value: "tags",
-    label: "Tags",
-    headerClassName: "px-3 py-2",
-  },
-  {
-    value: "startedOn",
-    label: "Started",
-    headerClassName: "px-3 py-2",
-    align: "right",
-  },
-  {
-    value: "finishedOn",
-    label: "Finished",
-    headerClassName: "px-3 py-2",
-    align: "right",
-  },
+  { value: "title", label: "Book" },
+  { value: "author", label: "Author" },
+  { value: "progress", label: "Progress" },
+  { value: "rating", label: "Rating" },
+  { value: "tags", label: "Tags" },
+  { value: "startedOn", label: "Started", align: "right" },
+  { value: "finishedOn", label: "Finished", align: "right" },
 ];
 
 export const BOOK_ROW_INTERACTION_CLASS =
@@ -143,13 +112,26 @@ export function BookCoverThumb({
 export function RatingBadge({
   rating,
   variant = "badge",
+  showScale = false,
+  className,
 }: {
   rating: number | null;
   variant?: "badge" | "compact";
+  showScale?: boolean;
+  className?: string;
 }) {
   if (rating === null) {
-    return variant === "compact" ? null : (
-      <span className="text-xs text-muted-foreground/50">—</span>
+    if (variant === "compact" && !showScale) return null;
+    return (
+      <span
+        className={cn(
+          "text-xs text-muted-foreground/50",
+          showScale && "text-muted-foreground/40",
+          className
+        )}
+      >
+        —
+      </span>
     );
   }
 
@@ -159,12 +141,43 @@ export function RatingBadge({
         "inline-flex items-center tabular-nums text-foreground",
         variant === "badge"
           ? "gap-1 rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium"
-          : "gap-0.5 text-xs"
+          : showScale
+            ? "gap-1 text-xs"
+            : "gap-0.5 text-xs",
+        className
       )}
     >
-      <Star className="size-3 shrink-0" aria-hidden />
+      <Star
+        className={cn(
+          "size-3 shrink-0",
+          variant === "compact" &&
+            "fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400"
+        )}
+        aria-hidden
+      />
       {formatRating(rating)}
+      {showScale ? <span className="text-muted-foreground">/5</span> : null}
     </span>
+  );
+}
+
+export function ReadingProgressBar({
+  percent,
+  className,
+}: {
+  percent: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("h-1 overflow-hidden rounded-full bg-muted", className)}
+      aria-hidden
+    >
+      <div
+        className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
+        style={{ width: `${percent}%` }}
+      />
+    </div>
   );
 }
 
@@ -178,24 +191,36 @@ export function TagsButton({
   labeled?: boolean;
 }) {
   const count = book.tags.length;
-  const label = count === 1 ? "1 tag" : `${count} tags`;
+  const countLabel = count === 1 ? "1 tag" : `${count} tags`;
 
   return (
     <button
       type="button"
       className={cn(
-        "relative z-10 inline-flex cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "relative z-10 cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-ring",
         labeled
-          ? "min-h-8 text-xs font-medium tabular-nums text-muted-foreground hover:text-foreground"
-          : "rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted"
+          ? "flex w-full min-w-0 max-w-48 flex-wrap gap-1.5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground"
+          : "inline-flex rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted"
       )}
-      aria-label={label}
+      aria-label={labeled ? undefined : countLabel}
       onClick={(event) => {
         event.stopPropagation();
         onOpenTags(book);
       }}
     >
-      {labeled ? label : count}
+      {labeled ? (
+        count > 0 ? (
+          book.tags.map((tag) => (
+            <span key={tag.key} className="min-w-0 break-words font-medium text-primary">
+              #{tag.name}
+            </span>
+          ))
+        ) : (
+          "+ tag"
+        )
+      ) : (
+        count
+      )}
     </button>
   );
 }
