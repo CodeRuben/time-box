@@ -12,6 +12,7 @@ import {
 } from "@/lib/book-year-recap";
 import { formatRating } from "@/lib/reading-progress";
 import type { BookSummaryView } from "@/lib/reading-journal-types";
+import { Card, CardContent } from "@/components/ui/card";
 import { BookCoverThumb, bookHref } from "./book-table-cells";
 
 interface YearRecapProps {
@@ -68,11 +69,10 @@ export function YearRecap({ books, year }: YearRecapProps) {
   const maxPages = Math.max(1, ...knownPages);
 
   return (
-    <section
-      aria-label={`${year} reading recap`}
-      className="mb-8 border-y border-border py-5"
-    >
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+    <section aria-label={`${year} reading recap`} className="mb-6">
+      <Card className="gap-0 py-0">
+        <CardContent className="px-4 py-5 sm:px-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
             {year} Annual Folio
@@ -197,7 +197,9 @@ export function YearRecap({ books, year }: YearRecapProps) {
             )}
           </div>
         )}
-      </div>
+          </div>
+        </CardContent>
+      </Card>
     </section>
   );
 }

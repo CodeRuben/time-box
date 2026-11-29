@@ -26,7 +26,7 @@ function BookLogLists({
 }) {
   if (filteredBooks.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border py-16 text-center">
+      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-card py-16 text-center">
         <p className="text-muted-foreground">
           No books match the selected tags.
         </p>
@@ -38,7 +38,7 @@ function BookLogLists({
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <BookStatusSection
         title="Reading"
         status="reading"
@@ -115,7 +115,7 @@ function ReadingJournalContent() {
         </div>
 
         {books.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border py-16 text-center">
+          <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-card py-16 text-center">
             <p className="text-muted-foreground">
               Track what you read, day by day.
             </p>

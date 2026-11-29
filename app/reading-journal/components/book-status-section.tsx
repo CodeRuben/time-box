@@ -1,6 +1,7 @@
 import { Archive, BookOpenText, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BookStatus, BookSummaryView } from "@/lib/reading-journal-types";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { BookTable } from "./book-table";
 
 interface BookStatusSectionProps {
@@ -49,31 +50,37 @@ export function BookStatusSection({
   const MedallionIcon = medallion.icon;
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center gap-2.5">
-        <span
-          className={cn(
-            "inline-flex size-7 items-center justify-center rounded-lg",
-            medallion.bg
-          )}
-        >
-          <MedallionIcon className={cn("size-4", medallion.iconColor)} aria-hidden />
-        </span>
-        <h2 className="text-xl font-semibold text-foreground">{title}</h2>
-        <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
-          {String(books.length).padStart(2, "0")}
-          <span className="sr-only">
-            {books.length === 1 ? " book" : " books"}
-          </span>
-        </span>
-      </div>
-      <BookTable
-        books={books}
-        status={status}
-        showFinishedOn={showFinishedOn}
-        paginated={paginated}
-        onOpenTags={onOpenTags}
-      />
+    <section>
+      <Card className="gap-0 py-0">
+        <CardHeader className="px-4 pt-5 pb-3 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={cn(
+                "inline-flex size-7 items-center justify-center rounded-lg",
+                medallion.bg
+              )}
+            >
+              <MedallionIcon className={cn("size-4", medallion.iconColor)} aria-hidden />
+            </span>
+            <h2 className="text-xl font-semibold text-foreground">{title}</h2>
+            <span className="relative font-mono text-xs font-medium tabular-nums text-muted-foreground">
+              {String(books.length).padStart(2, "0")}
+              <span className="sr-only">
+                {books.length === 1 ? " book" : " books"}
+              </span>
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="px-4 pb-5 sm:px-6">
+          <BookTable
+            books={books}
+            status={status}
+            showFinishedOn={showFinishedOn}
+            paginated={paginated}
+            onOpenTags={onOpenTags}
+          />
+        </CardContent>
+      </Card>
     </section>
   );
 }

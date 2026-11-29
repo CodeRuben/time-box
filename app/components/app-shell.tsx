@@ -168,7 +168,7 @@ export function AppShell({ children }: AppShellProps) {
         </header>
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto scrollbar-themed"
+          className="relative min-h-0 flex-1 overflow-y-auto scrollbar-themed"
         >
           {children}
         </div>
