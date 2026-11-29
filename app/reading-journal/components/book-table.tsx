@@ -251,7 +251,7 @@ export function BookTable({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-y border-foreground/20">
+            <tr className="border-b border-foreground/20">
               <th className="w-10 py-2 pl-2 pr-2 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
                 No.
               </th>
@@ -268,7 +268,7 @@ export function BookTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60 border-b border-foreground/15">
+          <tbody className="divide-y divide-border/60">
             {pageItems.map((book, index) => (
               <BookTableRow
                 key={book.id}
