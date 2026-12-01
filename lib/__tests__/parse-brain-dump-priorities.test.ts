@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatBrainDumpSubtaskPreview,
-  isPriorityNameTaken,
-  parseBrainDumpPriorityCandidates,
-} from "../parse-brain-dump-priorities";
+import { parseBrainDumpPriorityCandidates } from "../parse-brain-dump-priorities";
 
 describe("parseBrainDumpPriorityCandidates", () => {
   it("returns empty array for empty brain dump", () => {
@@ -88,32 +84,5 @@ Some note without bullet
     expect(
       parseBrainDumpPriorityCandidates("• Task\nnext → done")
     ).toEqual([{ name: "Task", subtasks: [] }]);
-  });
-});
-
-describe("formatBrainDumpSubtaskPreview", () => {
-  it("returns empty string for no subtasks", () => {
-    expect(formatBrainDumpSubtaskPreview([])).toBe("");
-  });
-
-  it("returns the single subtask name", () => {
-    expect(formatBrainDumpSubtaskPreview(["Only one"])).toBe("Only one");
-  });
-
-  it("joins two subtasks with a comma", () => {
-    expect(formatBrainDumpSubtaskPreview(["A", "B"])).toBe("A, B");
-  });
-
-  it("summarizes three or more subtasks", () => {
-    expect(formatBrainDumpSubtaskPreview(["A", "B", "C", "D"])).toBe(
-      "A, B +2 more"
-    );
-  });
-});
-
-describe("isPriorityNameTaken", () => {
-  it("matches names case-insensitively", () => {
-    expect(isPriorityNameTaken("Task", ["task"])).toBe(true);
-    expect(isPriorityNameTaken("Other", ["task"])).toBe(false);
   });
 });

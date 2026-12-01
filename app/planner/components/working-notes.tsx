@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,7 +8,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
-import { applyBrainDumpTransforms } from "@/lib/brain-dump-transforms";
+import { useTransformedTextarea } from "@/hooks/use-transformed-textarea";
+import { useTransientValue } from "@/hooks/use-transient-value";
 import { Check, ListPlus, Smile, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -17,29 +17,8 @@ const SYMBOLS = ["✔️", "❌", "⏳", "🐛", "⚠️", "✨"];
 const SUCCESS_FEEDBACK_MS = 1250;
 
 function useBriefSuccessFeedback(durationMs = SUCCESS_FEEDBACK_MS) {
-  const [active, setActive] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const trigger = () => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-    setActive(true);
-    timeoutRef.current = setTimeout(() => {
-      setActive(false);
-      timeoutRef.current = null;
-    }, durationMs);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, []);
-
-  return { active, trigger };
+  const { value, trigger } = useTransientValue<true>(durationMs);
+  return { active: value === true, trigger: () => trigger(true) };
 }
 
 function IconCrossfade({
@@ -82,8 +61,7 @@ export function WorkingNotes({
 }: WorkingNotesProps) {
   const emojiFeedback = useBriefSuccessFeedback();
   const syncFeedback = useBriefSuccessFeedback();
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const pendingCursorRef = useRef<number | null>(null);
+  const { textareaRef, handleChange } = useTransformedTextarea(value, onChange);
 
   const copySymbolToClipboard = async (symbol: string) => {
     if (!navigator.clipboard) return;
@@ -103,25 +81,6 @@ export function WorkingNotes({
     onSyncToFocus();
     syncFeedback.trigger();
   };
-
-  const handleChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const cursor = event.target.selectionStart ?? event.target.value.length;
-    const next = applyBrainDumpTransforms(event.target.value, cursor);
-    if (next.cursor !== cursor || next.text !== event.target.value) {
-      pendingCursorRef.current = next.cursor;
-    }
-    onChange(next.text);
-  };
-
-  useLayoutEffect(() => {
-    const cursor = pendingCursorRef.current;
-    const textarea = textareaRef.current;
-    if (cursor === null || !textarea) {
-      return;
-    }
-    textarea.setSelectionRange(cursor, cursor);
-    pendingCursorRef.current = null;
-  }, [value]);
 
   return (
     <div className="flex flex-col gap-4 flex-1 min-h-0">

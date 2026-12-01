@@ -28,7 +28,6 @@ import {
 } from "@/lib/focus-list";
 import type { FocusItemSource } from "@/lib/focus-item-source";
 import type { BrainDumpPriorityCandidate } from "@/lib/parse-brain-dump-priorities";
-import type { TopPriority } from "@/lib/use-planner-storage";
 import {
   persistFocusItemComplete,
   useFocusCompleteAnimation,
@@ -41,14 +40,12 @@ import { FocusBoardAddField } from "./focus-board-add-field";
 interface FocusBoardProps {
   items: FocusListItem[];
   onItemsChange: Dispatch<SetStateAction<FocusListItem[]>>;
-  priorities: TopPriority[];
   brainDumpCandidates: BrainDumpPriorityCandidate[];
 }
 
 export function FocusBoard({
   items,
   onItemsChange,
-  priorities,
   brainDumpCandidates,
 }: FocusBoardProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -99,17 +96,16 @@ export function FocusBoard({
   );
 
   const getItemLabel = useCallback(
-    (item: FocusListItem) => getFocusListItemLabel(item, priorities),
-    [priorities]
+    (item: FocusListItem) => getFocusListItemLabel(item),
+    []
   );
 
   const getItemSubitems = useCallback(
     (item: FocusListItem) =>
       getFocusListItemSubitems(item, {
-        priorities,
         brainDumpCandidates,
       }),
-    [priorities, brainDumpCandidates]
+    [brainDumpCandidates]
   );
 
   const handleAddSource = useCallback(

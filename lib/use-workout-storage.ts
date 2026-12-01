@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { formatDateKey } from "@/lib/date-key";
 import type { AutosaveStatus } from "@/lib/autosave-status";
 import { AUTOSAVE_DEBOUNCE_MS } from "@/lib/autosave-debounce";
-import { enqueueWrite, waitForWrites } from "@/lib/save-queue";
+import { createSaveQueue } from "@/lib/save-queue";
 import {
   hydrateWorkoutDayData,
   type Workout,
@@ -36,8 +36,10 @@ const WORKOUTS_API_PREFIX = "/api/workouts";
 
 type WorkoutStorageMode = "local" | "account";
 
-// Key under which a given day's account writes are serialized in the shared
-// save queue. Namespaced so it never collides with other features' keys.
+const workoutSaveQueue = createSaveQueue();
+
+// Key under which a given day's account writes are serialized in the workout
+// save queue.
 function workoutWriteKey(date: Date): string {
   return `workout:${formatWorkoutDateKey(date)}`;
 }
@@ -292,9 +294,11 @@ function flushWorkoutDayToStorage(
     return;
   }
 
-  void enqueueWrite(workoutWriteKey(targetDate), () =>
-    saveWorkoutDayDataToAccount(targetDate, payload)
-  ).catch((error) => {
+  void workoutSaveQueue
+    .enqueueWrite(workoutWriteKey(targetDate), () =>
+      saveWorkoutDayDataToAccount(targetDate, payload)
+    )
+    .catch((error) => {
     console.error("Failed to flush workout data:", error);
   });
 }
@@ -404,9 +408,11 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
       } else {
         // Serialize account writes per day so an older PUT cannot land after a
         // newer one and clobber it (lost update).
-        void enqueueWrite(workoutWriteKey(targetDate), () =>
-          saveWorkoutDayDataToAccount(targetDate, snapshot)
-        ).then(
+        void workoutSaveQueue
+          .enqueueWrite(workoutWriteKey(targetDate), () =>
+            saveWorkoutDayDataToAccount(targetDate, snapshot)
+          )
+          .then(
           () => onSettled(true),
           (error) => {
             console.error("Failed to persist workout data:", error);
@@ -472,7 +478,9 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
         // reading, otherwise a fast GET can hydrate stale server state that a
         // not-yet-finished PUT is about to overwrite.
         if (storageMode === "account") {
-          const pendingSave = waitForWrites(workoutWriteKey(date));
+          const pendingSave = workoutSaveQueue.waitForWrites(
+            workoutWriteKey(date)
+          );
           if (pendingSave) {
             await pendingSave;
           }
@@ -670,9 +678,10 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
     // Enqueue the DELETE behind any in-flight/queued PUT for this day so a
     // late save cannot recreate the row we just cleared.
-    void enqueueWrite(workoutWriteKey(date), () =>
-      clearWorkoutDayDataFromAccount(date)
-    )
+    void workoutSaveQueue
+      .enqueueWrite(workoutWriteKey(date), () =>
+        clearWorkoutDayDataFromAccount(date)
+      )
       .then(() => {
         if (id === persistIdRef.current) {
           setAutosaveStatus("saved");

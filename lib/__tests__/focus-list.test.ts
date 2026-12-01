@@ -247,16 +247,14 @@ describe("reorderFocusListItems", () => {
 });
 
 describe("getFocusListItemLabel", () => {
-  it("uses the live priority name when the source still exists", () => {
+  it("uses the snapshot label for historical priority items", () => {
     const item = addFocusListItem([], {
       type: "priority",
       priorityId: "priority-1",
-      label: "Old name",
+      label: "Historical priority",
     })[0]!;
 
-    expect(
-      getFocusListItemLabel(item, [{ id: "priority-1", name: "New name" }])
-    ).toBe("New Name");
+    expect(getFocusListItemLabel(item)).toBe("Historical Priority");
   });
 
   it("uses the snapshot label for custom items", () => {
@@ -265,7 +263,7 @@ describe("getFocusListItemLabel", () => {
       label: "Follow up with legal",
     })[0]!;
 
-    expect(getFocusListItemLabel(item, [])).toBe("Follow up With Legal");
+    expect(getFocusListItemLabel(item)).toBe("Follow up With Legal");
   });
 
   it("uses the snapshot label for recurring tasks", () => {
@@ -276,7 +274,7 @@ describe("getFocusListItemLabel", () => {
       label: "Code review",
     })[0]!;
 
-    expect(getFocusListItemLabel(item, [])).toBe("Code Review");
+    expect(getFocusListItemLabel(item)).toBe("Code Review");
   });
 
   it("title-cases labels and keeps small words lowercase", () => {
@@ -285,7 +283,7 @@ describe("getFocusListItemLabel", () => {
       text: "Watch company review video of the year",
     })[0]!;
 
-    expect(getFocusListItemLabel(item, [])).toBe(
+    expect(getFocusListItemLabel(item)).toBe(
       "Watch Company Review Video of the Year"
     );
   });
@@ -469,15 +467,6 @@ describe("renormalizeFocusListOrders", () => {
 
 describe("getFocusListItemSubitems", () => {
   const context = {
-    priorities: [
-      {
-        id: "priority-1",
-        subtasks: [
-          { name: "Draft outline", completed: true },
-          { name: "Send review", completed: false },
-        ],
-      },
-    ],
     brainDumpCandidates: [
       {
         name: "Ship login flow",
@@ -486,7 +475,7 @@ describe("getFocusListItemSubitems", () => {
     ],
   };
 
-  it("returns priority subtasks", () => {
+  it("returns an empty list for historical priority items", () => {
     const item = {
       id: "focus-1",
       status: "todo" as const,
@@ -498,10 +487,7 @@ describe("getFocusListItemSubitems", () => {
       },
     };
 
-    expect(getFocusListItemSubitems(item, context)).toEqual([
-      { name: "Draft outline", completed: true },
-      { name: "Send review", completed: false },
-    ]);
+    expect(getFocusListItemSubitems(item, context)).toEqual([]);
   });
 
   it("returns brain dump subtasks by case-insensitive name", () => {

@@ -196,25 +196,12 @@ export type FocusListSubitem = {
 export function getFocusListItemSubitems(
   item: FocusListItem,
   context: {
-    priorities: ReadonlyArray<{
-      id: string;
-      subtasks: ReadonlyArray<{ name: string; completed: boolean }>;
-    }>;
     brainDumpCandidates: ReadonlyArray<{ name: string; subtasks: string[] }>;
   }
 ): FocusListSubitem[] {
   const { source } = item;
 
   switch (source.type) {
-    case "priority": {
-      const priority = context.priorities.find(
-        (entry) => entry.id === source.priorityId
-      );
-      return (priority?.subtasks ?? []).map((subtask) => ({
-        name: subtask.name,
-        completed: subtask.completed,
-      }));
-    }
     case "brain_dump": {
       const key = source.text.trim().toLowerCase();
       const candidate = context.brainDumpCandidates.find(
@@ -222,25 +209,21 @@ export function getFocusListItemSubitems(
       );
       return (candidate?.subtasks ?? []).map((name) => ({ name }));
     }
+    case "priority":
     case "recurring_task":
     case "custom":
       return [];
   }
 }
 
-export function getFocusListItemLabel(
-  item: FocusListItem,
-  priorities: ReadonlyArray<{ id: string; name: string }>
-): string {
+export function getFocusListItemLabel(item: FocusListItem): string {
   const { source } = item;
 
   let label: string;
   switch (source.type) {
-    case "priority": {
-      const priority = priorities.find((entry) => entry.id === source.priorityId);
-      label = priority?.name.trim() || source.label;
+    case "priority":
+      label = source.label;
       break;
-    }
     case "brain_dump":
       label = source.text;
       break;

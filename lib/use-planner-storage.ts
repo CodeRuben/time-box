@@ -5,11 +5,7 @@ import { useSession } from "next-auth/react";
 import { formatDateKey } from "@/lib/date-key";
 import type { AutosaveStatus } from "@/lib/autosave-status";
 import { AUTOSAVE_DEBOUNCE_MS } from "@/lib/autosave-debounce";
-import {
-  enqueueWrite,
-  purgeWritesExcept,
-  waitForWrites,
-} from "@/lib/save-queue";
+import { createSaveQueue } from "@/lib/save-queue";
 import {
   appendCopiedFocusListItems,
   copyFocusListItems,
@@ -17,40 +13,16 @@ import {
   type FocusListItem,
 } from "@/lib/focus-list";
 import {
-  ensurePriorityFields,
   getDefaultData,
   hydratePlannerData,
-  migrateFromLegacy,
-  type LegacyPlannerData,
   type PlannerData,
-  type SubTask,
-  type TopPriority,
 } from "@/lib/planner-data";
 import { mergeRecurringFocusListItems } from "@/lib/recurring-focus-tasks/merge";
 
-export type { LegacyPlannerData, PlannerData, SubTask, TopPriority };
-export { ensurePriorityFields, getDefaultData, migrateFromLegacy };
-
-export const MAX_TOP_PRIORITIES = 3;
-
-export function createTopPriorityFromBrainDumpCandidate(candidate: {
-  name: string;
-  subtasks: string[];
-}): TopPriority {
-  return {
-    id: crypto.randomUUID(),
-    name: candidate.name,
-    completed: false,
-    subtasks: candidate.subtasks.map((name) => ({
-      id: crypto.randomUUID(),
-      name,
-      completed: false,
-    })),
-  };
-}
+export type { PlannerData };
+export { getDefaultData };
 
 export interface CopyPreviousDayOptions {
-  includeTopPriorities: boolean;
   includeBrainDump: boolean;
   includeFocusList: boolean;
   onlyUnfinished: boolean;
@@ -77,28 +49,6 @@ function withLastSaved(data: PlannerData): PlannerData {
   };
 }
 
-function copySubTasks(subtasks: SubTask[], onlyUnfinished: boolean): SubTask[] {
-  return subtasks
-    .filter((subtask) => !onlyUnfinished || !subtask.completed)
-    .map((subtask) => ({
-      ...subtask,
-      id: crypto.randomUUID(),
-      completed: false,
-    }));
-}
-
-function copyTopPriority(
-  priority: TopPriority,
-  onlyUnfinished: boolean
-): TopPriority {
-  return {
-    ...priority,
-    id: crypto.randomUUID(),
-    completed: false,
-    subtasks: copySubTasks(priority.subtasks, onlyUnfinished),
-  };
-}
-
 function mergeBrainDump(current: string, previous: string): string {
   const currentText = current.trim();
   const previousText = previous.trim();
@@ -114,28 +64,10 @@ function mergeBrainDump(current: string, previous: string): string {
   return `${current}\n\n${previous}`;
 }
 
-function getCopiedTopPriorities(
-  previous: PlannerData,
-  onlyUnfinished: boolean
-): TopPriority[] {
-  return previous.topPriorities
-    .filter((priority) => !onlyUnfinished || !priority.completed)
-    .map((priority) => copyTopPriority(priority, onlyUnfinished));
-}
-
 export function hasCopyablePlannerData(
   previous: PlannerData,
   options: CopyPreviousDayOptions
 ): boolean {
-  if (
-    options.includeTopPriorities &&
-    previous.topPriorities.some(
-      (priority) => !options.onlyUnfinished || !priority.completed
-    )
-  ) {
-    return true;
-  }
-
   if (
     options.includeFocusList &&
     (previous.focusList ?? []).some(
@@ -153,21 +85,12 @@ export function copyPlannerDataFromPreviousDay(
   previous: PlannerData,
   options: CopyPreviousDayOptions
 ): PlannerData {
-  const copiedPriorities = getCopiedTopPriorities(
-    previous,
-    options.onlyUnfinished
-  );
   const copiedFocusList = renormalizeFocusListOrders(
     copyFocusListItems(previous.focusList ?? [], options.onlyUnfinished)
   );
 
   return {
     ...current,
-    topPriorities: options.includeTopPriorities
-      ? options.mode === "replace"
-        ? copiedPriorities.slice(0, 3)
-        : [...current.topPriorities, ...copiedPriorities].slice(0, 3)
-      : current.topPriorities,
     brainDump: options.includeBrainDump
       ? options.mode === "replace"
         ? previous.brainDump
@@ -277,7 +200,7 @@ async function loadPlannerDataFromAccount(
           addedItems
         ),
       };
-      await enqueueWrite(writeKey, () =>
+      await plannerSaveQueue.enqueueWrite(writeKey, () =>
         savePlannerDataToAccount(date, plannerData)
       );
     }
@@ -336,18 +259,25 @@ function buildCacheKey(identity: CacheIdentity, date: Date): string {
   return `${identity}:${formatDateKey(date)}`;
 }
 
+const plannerSaveQueue = createSaveQueue();
+
 // In-memory cache survives SPA navigations (cleared only on full page reload
 // or when the active identity changes).
 const dataCache = new Map<string, PlannerData>();
+let lastActiveIdentity: CacheIdentity | null = null;
 
 function clearCachesForOtherIdentities(activeIdentity: CacheIdentity): void {
+  if (lastActiveIdentity === activeIdentity) {
+    return;
+  }
+  lastActiveIdentity = activeIdentity;
   const prefix = `${activeIdentity}:`;
   for (const key of dataCache.keys()) {
     if (!key.startsWith(prefix)) {
       dataCache.delete(key);
     }
   }
-  purgeWritesExcept(prefix);
+  plannerSaveQueue.purgeWritesExcept(prefix);
 }
 
 function getCachedData(
@@ -379,18 +309,18 @@ function persistPlannerData(
     return;
   }
 
-  void enqueueWrite(key, () => savePlannerDataToAccount(date, data)).catch(
-    (error) => {
+  void plannerSaveQueue
+    .enqueueWrite(key, () => savePlannerDataToAccount(date, data))
+    .catch((error) => {
       console.error("Failed to persist planner data:", error);
-    }
-  );
+    });
 }
 
 function waitForPendingSave(
   identity: CacheIdentity,
   date: Date
 ): Promise<void> | undefined {
-  return waitForWrites(buildCacheKey(identity, date));
+  return plannerSaveQueue.waitForWrites(buildCacheKey(identity, date));
 }
 
 /**
@@ -631,9 +561,11 @@ export function usePlannerStorage(date: Date | undefined) {
       } else {
         // Serialize account writes per day so a slow earlier PUT cannot land
         // after a newer one and clobber it (lost update).
-        void enqueueWrite(cacheKey, () =>
-          savePlannerDataToAccount(date, snapshot)
-        ).then(
+        void plannerSaveQueue
+          .enqueueWrite(cacheKey, () =>
+            savePlannerDataToAccount(date, snapshot)
+          )
+          .then(
           () => onSettled(true),
           (error) => {
             console.error("Failed to persist planner data:", error);

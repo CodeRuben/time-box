@@ -25,7 +25,6 @@ interface CopyPreviousDayDialogProps {
 }
 
 const DEFAULT_OPTIONS: CopyPreviousDayOptions = {
-  includeTopPriorities: true,
   includeBrainDump: false,
   includeFocusList: true,
   onlyUnfinished: true,
@@ -47,9 +46,7 @@ export function CopyPreviousDayDialog({
   );
 
   const hasSelectedSection =
-    options.includeTopPriorities ||
-    options.includeBrainDump ||
-    options.includeFocusList;
+    options.includeBrainDump || options.includeFocusList;
 
   const updateOption = <Key extends keyof CopyPreviousDayOptions>(
     key: Key,
@@ -83,20 +80,6 @@ export function CopyPreviousDayDialog({
           <div className="space-y-3">
             <p className="text-sm font-medium">What should be copied?</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Label className="items-start gap-3 rounded-md border bg-card p-3 cursor-pointer transition-colors hover:bg-accent/40 dark:border-muted-foreground/30 dark:bg-muted/20 dark:hover:bg-muted/30">
-                <Checkbox
-                  checked={options.includeTopPriorities}
-                  onCheckedChange={(checked) =>
-                    updateOption("includeTopPriorities", checked === true)
-                  }
-                />
-                <span className="grid gap-1">
-                  <span>Top priorities</span>
-                  <span className="text-xs font-normal text-muted-foreground">
-                    Up to three priorities and subtasks.
-                  </span>
-                </span>
-              </Label>
               <Label className="items-start gap-3 rounded-md border bg-card p-3 cursor-pointer transition-colors hover:bg-accent/40 dark:border-muted-foreground/30 dark:bg-muted/20 dark:hover:bg-muted/30">
                 <Checkbox
                   checked={options.includeFocusList}
@@ -174,7 +157,7 @@ export function CopyPreviousDayDialog({
             <span className="grid gap-0.5">
               <span>Only copy unfinished items</span>
               <span className="text-xs font-normal text-muted-foreground">
-                Completed priorities and focus list items are skipped.
+                Completed focus list items are skipped.
               </span>
             </span>
           </Label>

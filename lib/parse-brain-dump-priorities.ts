@@ -53,27 +53,3 @@ export function parseBrainDumpPriorityCandidates(
 
   return results;
 }
-
-export function isPriorityNameTaken(
-  name: string,
-  existingNames: readonly string[]
-): boolean {
-  const key = name.trim().toLowerCase();
-  return existingNames.some((existing) => existing.trim().toLowerCase() === key);
-}
-
-export function formatBrainDumpSubtaskPreview(subtasks: string[]): string {
-  if (subtasks.length === 0) {
-    return "";
-  }
-
-  if (subtasks.length === 1) {
-    return subtasks[0];
-  }
-
-  if (subtasks.length === 2) {
-    return `${subtasks[0]}, ${subtasks[1]}`;
-  }
-
-  return `${subtasks[0]}, ${subtasks[1]} +${subtasks.length - 2} more`;
-}

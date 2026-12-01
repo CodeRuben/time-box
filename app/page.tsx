@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useMemo, type SetStateAction } from "react";
 import { addDays } from "date-fns";
 import { PlannerHeader } from "./planner/components/planner-header";
-import { TopPriorities } from "./planner/components/top-priorities";
+import { PinnedNotes } from "./planner/components/pinned-notes";
 import { WorkingNotes } from "./planner/components/working-notes";
 import { DateSelector } from "./planner/components/date-selector";
 import { FocusBoard } from "./planner/components/focus-board";
@@ -16,14 +16,12 @@ import { CopyPreviousDayDialog } from "./planner/components/copy-previous-day-di
 import { isAdminRole } from "@/lib/feature-access-rules";
 import {
   copyPlannerDataFromPreviousDay,
-  createTopPriorityFromBrainDumpCandidate,
   getDefaultData,
   hasCopyablePlannerData,
-  MAX_TOP_PRIORITIES,
   usePlannerStorage,
   type CopyPreviousDayOptions,
-  type TopPriority,
 } from "@/lib/use-planner-storage";
+import { usePinnedNotesStorage } from "@/lib/use-pinned-notes-storage";
 import { Button } from "@/components/ui/button";
 import { Copy, Eraser, SlidersHorizontal } from "lucide-react";
 import {
@@ -34,21 +32,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AutosaveIndicator } from "./components/autosave-indicator";
+import type { AutosaveStatus } from "@/lib/autosave-status";
 import { useSession } from "next-auth/react";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { FeatureGate } from "./components/feature-gate";
 import { useRightColumnLayout } from "@/hooks/use-right-column-layout";
-import {
-  isPriorityNameTaken,
-  parseBrainDumpPriorityCandidates,
-  type BrainDumpPriorityCandidate,
-} from "@/lib/parse-brain-dump-priorities";
+import { parseBrainDumpPriorityCandidates } from "@/lib/parse-brain-dump-priorities";
 import type { FocusListItem } from "@/lib/focus-list";
 import {
   appendFocusListSources,
   filterSourcesNotInFocusList,
 } from "@/lib/focus-list";
 import {
+  createCustomFocusItemSource,
   getFocusItemSourceKey,
   type FocusItemSource,
 } from "@/lib/focus-item-source";
@@ -57,13 +53,40 @@ function getPreviousDate(date: Date): Date {
   return addDays(date, -1);
 }
 
+function combineAutosaveStatus(
+  a: AutosaveStatus,
+  b: AutosaveStatus
+): AutosaveStatus {
+  if (a === "error" || b === "error") return "error";
+  if (a === "saving" || b === "saving") return "saving";
+  if (a === "saved" || b === "saved") return "saved";
+  return "idle";
+}
+
 function PlannerPageContent() {
   const { data: session, status } = useSession();
   const isAdmin = isAdminRole(session?.user?.role);
   const [date, setDate] = useState<Date | undefined>(new Date());
   const leftColumnRef = useRef<HTMLDivElement>(null);
-  const { data, setData, isLoading, autosaveStatus, loadDataForDate, applyRecurringToCurrentDay } =
-    usePlannerStorage(date);
+  const {
+    data,
+    setData,
+    isLoading: isPlannerLoading,
+    autosaveStatus: plannerAutosaveStatus,
+    loadDataForDate,
+    applyRecurringToCurrentDay,
+  } = usePlannerStorage(date);
+  const {
+    data: pinnedNotes,
+    setData: setPinnedNotes,
+    isLoading: isPinnedNotesLoading,
+    autosaveStatus: pinnedNotesAutosaveStatus,
+  } = usePinnedNotesStorage();
+  const isLoading = isPlannerLoading || isPinnedNotesLoading;
+  const autosaveStatus = combineAutosaveStatus(
+    plannerAutosaveStatus,
+    pinnedNotesAutosaveStatus
+  );
   const { rightColumnHeight } = useRightColumnLayout(
     leftColumnRef,
     !isLoading
@@ -77,39 +100,6 @@ function PlannerPageContent() {
   const [copyPreviousLoading, setCopyPreviousLoading] = useState(false);
   const [copyPreviousError, setCopyPreviousError] = useState<string | null>(null);
 
-  // Handle adding a new priority
-  const handleAddPriority = () => {
-    setData((prev) => {
-      if (prev.topPriorities.length >= 3) return prev;
-      const newPriority: TopPriority = {
-        id: crypto.randomUUID(),
-        name: "",
-        completed: false,
-        subtasks: [],
-      };
-      return { ...prev, topPriorities: [...prev.topPriorities, newPriority] };
-    });
-  };
-
-  // Handle updating a priority
-  const handleUpdatePriority = (updatedPriority: TopPriority) => {
-    setData((prev) => ({
-      ...prev,
-      topPriorities: prev.topPriorities.map((p) =>
-        p.id === updatedPriority.id ? updatedPriority : p
-      ),
-    }));
-  };
-
-  // Handle deleting a priority
-  const handleDeletePriority = (id: string) => {
-    setData((prev) => ({
-      ...prev,
-      topPriorities: prev.topPriorities.filter((p) => p.id !== id),
-    }));
-  };
-
-  // Handle working notes change
   const handleWorkingNotesChange = (value: string) => {
     setData((prev) => ({ ...prev, brainDump: value }));
   };
@@ -125,30 +115,15 @@ function PlannerPageContent() {
     [setData]
   );
 
-  const handleAddFromWorkingNotes = useCallback(
-    (candidate: BrainDumpPriorityCandidate) => {
-      setData((prev) => {
-        if (prev.topPriorities.length >= MAX_TOP_PRIORITIES) {
-          return prev;
-        }
-
-        const existingNames = prev.topPriorities.map(
-          (priority) => priority.name
-        );
-        if (isPriorityNameTaken(candidate.name, existingNames)) {
-          return prev;
-        }
-
-        return {
-          ...prev,
-          topPriorities: [
-            ...prev.topPriorities,
-            createTopPriorityFromBrainDumpCandidate(candidate),
-          ],
-        };
-      });
+  const handleSendPinnedNoteToFocus = useCallback(
+    (label: string) => {
+      if (!label.trim()) return;
+      const source = createCustomFocusItemSource(label);
+      handleFocusItemsChange((current) =>
+        appendFocusListSources(current, [source])
+      );
     },
-    [setData]
+    [handleFocusItemsChange]
   );
 
   const handleClearDay = () => {
@@ -237,13 +212,10 @@ function PlannerPageContent() {
           {/* First Column */}
           <div ref={leftColumnRef} className="flex flex-col gap-6 lg:gap-8">
             <PlannerHeader />
-            <TopPriorities
-              priorities={data.topPriorities}
-              workingNotesCandidates={brainDumpCandidates}
-              onAddPriority={handleAddPriority}
-              onAddFromWorkingNotes={handleAddFromWorkingNotes}
-              onUpdatePriority={handleUpdatePriority}
-              onDeletePriority={handleDeletePriority}
+            <PinnedNotes
+              data={pinnedNotes}
+              onChange={setPinnedNotes}
+              onSendToFocus={handleSendPinnedNoteToFocus}
             />
             <WorkingNotes
               value={data.brainDump}
@@ -265,53 +237,53 @@ function PlannerPageContent() {
           >
             <div className="shrink-0">
               <div className="flex flex-wrap items-center gap-2">
-              <DateSelector value={date} onChange={setDate} />
-              {status === "authenticated" && (
-                <RecurringTasksButton
-                  onClick={() => setRecurringTasksOpen(true)}
-                />
-              )}
-              {isAdmin && (
-                <ProductNotesButton
-                  onClick={() => setProductNotesOpen(true)}
-                />
-              )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="h-9 w-9"
-                    aria-label="Planner actions"
-                  >
-                    <SlidersHorizontal className="h-5 w-5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    disabled={!date}
-                    onClick={() => {
-                      setCopyPreviousError(null);
-                      setCopyPreviousDialogOpen(true);
-                    }}
-                  >
-                    <Copy className="h-4 w-4" />
-                    Copy from day
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setClearDayAlertOpen(true)}
-                  >
-                    <Eraser className="h-4 w-4" />
-                    Clear day
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {status === "authenticated" && (
-                <AutosaveIndicator status={autosaveStatus} />
-              )}
+                <DateSelector value={date} onChange={setDate} />
+                {status === "authenticated" && (
+                  <RecurringTasksButton
+                    onClick={() => setRecurringTasksOpen(true)}
+                  />
+                )}
+                {isAdmin && (
+                  <ProductNotesButton
+                    onClick={() => setProductNotesOpen(true)}
+                  />
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9"
+                      aria-label="Planner actions"
+                    >
+                      <SlidersHorizontal className="h-5 w-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      disabled={!date}
+                      onClick={() => {
+                        setCopyPreviousError(null);
+                        setCopyPreviousDialogOpen(true);
+                      }}
+                    >
+                      <Copy className="h-4 w-4" />
+                      Copy from day
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      variant="destructive"
+                      onClick={() => setClearDayAlertOpen(true)}
+                    >
+                      <Eraser className="h-4 w-4" />
+                      Clear day
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {status === "authenticated" && (
+                  <AutosaveIndicator status={autosaveStatus} />
+                )}
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col gap-2.5">
@@ -322,7 +294,6 @@ function PlannerPageContent() {
                 <FocusBoard
                   items={data.focusList}
                   onItemsChange={handleFocusItemsChange}
-                  priorities={data.topPriorities}
                   brainDumpCandidates={brainDumpCandidates}
                 />
               </div>

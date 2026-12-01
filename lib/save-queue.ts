@@ -10,7 +10,56 @@
 
 type Tail = Promise<void>;
 
-const tails = new Map<string, Tail>();
+export interface SaveQueue {
+  enqueueWrite<T>(key: string, task: () => Promise<T>): Promise<T>;
+  waitForWrites(key: string): Promise<void> | undefined;
+  purgeWritesExcept(prefix: string): void;
+}
+
+/**
+ * Create an isolated per-key serial write queue so independent storage hooks
+ * (planner days, pinned notes, workouts) never purge or collide with each
+ * other's in-flight write tails.
+ */
+export function createSaveQueue(): SaveQueue {
+  const tails = new Map<string, Tail>();
+
+  function enqueueWrite<T>(key: string, task: () => Promise<T>): Promise<T> {
+    const previous = tails.get(key) ?? Promise.resolve();
+
+    const result = previous.then(task, task);
+
+    const tail = result.then(
+      () => {},
+      () => {}
+    );
+    tails.set(key, tail);
+
+    void tail.then(() => {
+      if (tails.get(key) === tail) {
+        tails.delete(key);
+      }
+    });
+
+    return result;
+  }
+
+  function waitForWrites(key: string): Promise<void> | undefined {
+    return tails.get(key);
+  }
+
+  function purgeWritesExcept(prefix: string): void {
+    for (const key of tails.keys()) {
+      if (!key.startsWith(prefix)) {
+        tails.delete(key);
+      }
+    }
+  }
+
+  return { enqueueWrite, waitForWrites, purgeWritesExcept };
+}
+
+const defaultQueue = createSaveQueue();
 
 /**
  * Enqueue a write for `key`. The task runs only after every previously
@@ -23,23 +72,7 @@ export function enqueueWrite<T>(
   key: string,
   task: () => Promise<T>
 ): Promise<T> {
-  const previous = tails.get(key) ?? Promise.resolve();
-
-  const result = previous.then(task, task);
-
-  const tail = result.then(
-    () => {},
-    () => {}
-  );
-  tails.set(key, tail);
-
-  void tail.then(() => {
-    if (tails.get(key) === tail) {
-      tails.delete(key);
-    }
-  });
-
-  return result;
+  return defaultQueue.enqueueWrite(key, task);
 }
 
 /**
@@ -48,7 +81,7 @@ export function enqueueWrite<T>(
  * Returns undefined when nothing is in flight. Never rejects.
  */
 export function waitForWrites(key: string): Promise<void> | undefined {
-  return tails.get(key);
+  return defaultQueue.waitForWrites(key);
 }
 
 /**
@@ -59,9 +92,5 @@ export function waitForWrites(key: string): Promise<void> | undefined {
  * identity.
  */
 export function purgeWritesExcept(prefix: string): void {
-  for (const key of tails.keys()) {
-    if (!key.startsWith(prefix)) {
-      tails.delete(key);
-    }
-  }
+  defaultQueue.purgeWritesExcept(prefix);
 }
