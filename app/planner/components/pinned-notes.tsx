@@ -8,8 +8,10 @@ import { useTransformedTextarea } from "@/hooks/use-transformed-textarea";
 import { useTransientValue } from "@/hooks/use-transient-value";
 import {
   closePinnedTab,
+  countPinnedTabLines,
   createPinnedTab,
   extractPromotableNoteLines,
+  hasPinnedTabContent,
   MAX_PINNED_NOTE_TABS,
   MAX_PINNED_TAB_LABEL_LENGTH,
   renamePinnedTab,
@@ -19,6 +21,7 @@ import {
   type PinnedNoteTab,
 } from "@/lib/pinned-notes";
 import { cn } from "@/lib/utils";
+import { ClosePinnedTabAlert } from "./close-pinned-tab-alert";
 
 const PROMOTE_FEEDBACK_MS = 1100;
 
@@ -65,11 +68,22 @@ export function PinnedNotes({
   const [newTabLabel, setNewTabLabel] = useState("");
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [editingLabel, setEditingLabel] = useState("");
+  const [pendingCloseTabId, setPendingCloseTabId] = useState<string | null>(
+    null
+  );
   const promotedFeedback = useTransientValue<string>(PROMOTE_FEEDBACK_MS);
 
   const activeTab: PinnedNoteTab = useMemo(
     () => data.tabs.find((t) => t.id === data.activeTabId) ?? data.tabs[0],
     [data.activeTabId, data.tabs]
+  );
+
+  const pendingCloseTab: PinnedNoteTab | null = useMemo(
+    () =>
+      pendingCloseTabId
+        ? (data.tabs.find((t) => t.id === pendingCloseTabId) ?? null)
+        : null,
+    [data.tabs, pendingCloseTabId]
   );
 
   const { textareaRef, handleChange: handleContentChange } =
@@ -85,10 +99,7 @@ export function PinnedNotes({
   );
 
   const lineCount = useMemo(
-    () =>
-      activeTab.content
-        .split(/\r?\n/)
-        .filter((line) => line.trim().length > 0).length,
+    () => countPinnedTabLines(activeTab.content),
     [activeTab.content]
   );
 
@@ -126,8 +137,17 @@ export function PinnedNotes({
     setEditingLabel("");
   };
 
-  const handleCloseTab = (tabId: string) => {
+  const handleCloseTab = (tab: PinnedNoteTab) => {
+    if (hasPinnedTabContent(tab)) {
+      setPendingCloseTabId(tab.id);
+      return;
+    }
+    onChange((prev) => closePinnedTab(prev, tab.id));
+  };
+
+  const handleConfirmCloseTab = (tabId: string) => {
     onChange((prev) => closePinnedTab(prev, tabId));
+    setPendingCloseTabId(null);
   };
 
   const handlePromoteLine = (line: string) => {
@@ -197,7 +217,7 @@ export function PinnedNotes({
                 {!tab.locked && !isEditing && (
                   <button
                     type="button"
-                    onClick={() => handleCloseTab(tab.id)}
+                    onClick={() => handleCloseTab(tab)}
                     className={cn(
                       TAP,
                       HOVER_REVEAL,
@@ -300,6 +320,15 @@ export function PinnedNotes({
           </div>
         </div>
       </div>
+
+      <ClosePinnedTabAlert
+        tab={pendingCloseTab}
+        open={pendingCloseTab !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingCloseTabId(null);
+        }}
+        onConfirm={handleConfirmCloseTab}
+      />
     </section>
   );
 }

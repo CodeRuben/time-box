@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   closePinnedTab,
+  countPinnedTabLines,
   createPinnedTab,
   extractPromotableNoteLines,
   GENERAL_TAB_ID,
   getDefaultPinnedNotesData,
+  hasPinnedTabContent,
   hydratePinnedNotesData,
   MAX_PINNED_NOTE_TABS,
   MAX_PINNED_TAB_LABEL_LENGTH,
@@ -164,6 +166,21 @@ describe("pinned tab transitions", () => {
 
     const attemptedGeneral = closePinnedTab(closed, GENERAL_TAB_ID);
     expect(attemptedGeneral).toBe(closed);
+  });
+});
+
+describe("countPinnedTabLines and hasPinnedTabContent", () => {
+  it("treats empty and whitespace-only content as empty", () => {
+    expect(countPinnedTabLines("")).toBe(0);
+    expect(countPinnedTabLines("   \n\t\r\n  ")).toBe(0);
+    expect(hasPinnedTabContent({ content: "" })).toBe(false);
+    expect(hasPinnedTabContent({ content: "  \n\n  " })).toBe(false);
+  });
+
+  it("counts non-empty lines across LF and CRLF", () => {
+    const content = "• First item\r\n\r\n  Second item  \nhttps://example.com\n";
+    expect(countPinnedTabLines(content)).toBe(3);
+    expect(hasPinnedTabContent({ content })).toBe(true);
   });
 });
 

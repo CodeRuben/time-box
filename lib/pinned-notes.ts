@@ -177,6 +177,18 @@ export function closePinnedTab(
   };
 }
 
+export function countPinnedTabLines(content: string): number {
+  return content
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0).length;
+}
+
+export function hasPinnedTabContent(
+  tab: Pick<PinnedNoteTab, "content">
+): boolean {
+  return tab.content.trim().length > 0;
+}
+
 export function extractPromotableNoteLines(content: string): string[] {
   const seen = new Set<string>();
   const lines: string[] = [];
