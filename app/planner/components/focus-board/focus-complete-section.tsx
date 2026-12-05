@@ -1,20 +1,18 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
-import { Check, ChevronRight, X } from "lucide-react";
+import type { DragEvent } from "react";
+import { Check, RotateCcw, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import type { FocusItemStatus, FocusListItem, FocusListSubitem } from "@/lib/focus-list";
+import type {
+  FocusItemStatus,
+  FocusListItem,
+  FocusListSubitem,
+} from "@/lib/focus-list";
 import {
   completeRowEnterAnimation,
-  completeSectionCollapsibleAnimation,
-  STATUS_LABELS,
+  getFocusSourceTypeLabel,
 } from "./constants";
 import { FocusItemSubitemTrigger } from "./focus-item-subitem-trigger";
 
@@ -43,29 +41,37 @@ function CompleteRow({
   onDragEnter,
   onDrop,
 }: CompleteRowProps) {
+  const sourceLabel = getFocusSourceTypeLabel(item.source.type);
+  const sourceShownBesideTitle =
+    subitems.length === 0 &&
+    item.source.type !== "brain_dump" &&
+    item.source.type !== "custom";
+
   return (
     <div
       onDragEnter={onDragEnter}
       onDragOver={(event) => event.preventDefault()}
       onDrop={onDrop}
       className={cn(
-        "group flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150 ease-out motion-reduce:transition-none",
+        "group relative flex min-h-[3.5rem] items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-[border-color,background-color] duration-150 ease-out motion-reduce:transition-none",
         isEntering && completeRowEnterAnimation,
-        isDropTarget ? "bg-primary/[0.06]" : "hover:bg-muted/50"
+        isDropTarget
+          ? "border-primary/40 bg-primary/[0.06]"
+          : "border-border/50 bg-muted/35 hover:border-border hover:bg-muted/60 dark:border-muted-foreground/15 dark:bg-muted/40 dark:hover:bg-muted/70"
       )}
     >
       <button
         type="button"
         onClick={() => onReopen(item.id)}
         aria-label={`Reopen ${label}`}
-        className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-green-500/15 text-green-600 transition-transform duration-100 ease-out will-change-transform active:scale-90 motion-reduce:transition-none dark:bg-green-400/10 dark:text-green-400"
+        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-green-500/15 text-green-600 transition-transform duration-150 ease-out will-change-transform active:scale-90 motion-reduce:transition-none dark:bg-green-400/15 dark:text-green-400"
       >
-        <Check className="h-3 w-3" />
+        <Check className="h-3.5 w-3.5 stroke-[2.5]" />
       </button>
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+          <p className="min-w-0 flex-1 truncate text-sm font-medium leading-snug text-muted-foreground line-through decoration-muted-foreground/45">
             {label}
           </p>
           <FocusItemSubitemTrigger
@@ -76,18 +82,35 @@ function CompleteRow({
             className="shrink-0"
           />
         </div>
+        {sourceShownBesideTitle ? null : (
+          <p className="mt-0.5 text-[11px] text-muted-foreground/80">
+            {sourceLabel}
+          </p>
+        )}
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => onRemove(item.id)}
-        className="h-6 w-6 shrink-0 text-muted-foreground/50 opacity-0 transition-[opacity,color,background-color] duration-150 group-hover:opacity-100 hover:bg-muted hover:text-destructive focus-visible:opacity-100 motion-reduce:transition-none"
-        aria-label={`Remove ${label}`}
-      >
-        <X className="h-3.5 w-3.5" />
-      </Button>
+      <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => onReopen(item.id)}
+          className="h-8 w-8 cursor-pointer text-muted-foreground hover:text-foreground"
+          aria-label={`Undo ${label}`}
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => onRemove(item.id)}
+          className="h-8 w-8 cursor-pointer text-muted-foreground/60 hover:text-destructive"
+          aria-label={`Remove ${label}`}
+        >
+          <X className="h-3.5 w-3.5" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -117,66 +140,36 @@ export function CompleteSection({
   onReopen,
   onRemove,
 }: CompleteSectionProps) {
-  const [open, setOpen] = useState(true);
-
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      className="mt-auto shrink-0"
-    >
-      <section aria-label="Completed column">
-        <CollapsibleTrigger asChild>
-          <button
-            type="button"
-            className="flex w-full cursor-pointer items-center gap-2 border-t border-border/60 pt-2.5 pb-2 text-left transition-colors duration-150 ease-out motion-reduce:transition-none"
-          >
-            <h3 className="text-sm font-semibold text-muted-foreground">
-              {STATUS_LABELS.complete}
-            </h3>
-            <span className="rounded-full bg-muted/80 px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-              {items.length}
-            </span>
-            <ChevronRight
-              className={cn(
-                "ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-in-out motion-reduce:transition-none",
-                open && "rotate-90"
-              )}
+    <section aria-label="Completed column" className="flex flex-col gap-2">
+      {items.length === 0 ? (
+        <div className="rounded-xl border-2 border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground dark:border-muted-foreground/30">
+          Nothing completed yet.
+        </div>
+      ) : (
+        <div
+          className="space-y-2"
+          onDragEnter={() => onDragEnterIndex(0)}
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => onDropAtIndex("complete", 0, event)}
+        >
+          {items.map((item, index) => (
+            <CompleteRow
+              key={item.id}
+              item={item}
+              label={getItemLabel(item)}
+              subitems={getItemSubitems(item)}
+              description={getItemDescription?.(item)}
+              isDropTarget={dropTargetIndex === index}
+              isEntering={enteringCompleteIds.has(item.id)}
+              onReopen={onReopen}
+              onRemove={onRemove}
+              onDragEnter={() => onDragEnterIndex(index)}
+              onDrop={(event) => onDropAtIndex("complete", index, event)}
             />
-          </button>
-        </CollapsibleTrigger>
-
-        <CollapsibleContent className={completeSectionCollapsibleAnimation}>
-          {items.length === 0 ? (
-            <p className="px-2 py-2 text-xs text-muted-foreground/80">
-              Nothing completed yet.
-            </p>
-          ) : (
-            <div
-              className="max-h-56 space-y-0.5 overflow-y-auto scrollbar-themed pr-0.5"
-              onDragEnter={() => onDragEnterIndex(0)}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => onDropAtIndex("complete", 0, event)}
-            >
-              {items.map((item, index) => (
-                <CompleteRow
-                  key={item.id}
-                  item={item}
-                  label={getItemLabel(item)}
-                  subitems={getItemSubitems(item)}
-                  description={getItemDescription?.(item)}
-                  isDropTarget={dropTargetIndex === index}
-                  isEntering={enteringCompleteIds.has(item.id)}
-                  onReopen={onReopen}
-                  onRemove={onRemove}
-                  onDragEnter={() => onDragEnterIndex(index)}
-                  onDrop={(event) => onDropAtIndex("complete", index, event)}
-                />
-              ))}
-            </div>
-          )}
-        </CollapsibleContent>
-      </section>
-    </Collapsible>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

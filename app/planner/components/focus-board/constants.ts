@@ -8,9 +8,6 @@ export const STATUS_LABELS: Record<FocusItemStatus, string> = {
   complete: "Done",
 };
 
-export const completeSectionCollapsibleAnimation =
-  "overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up motion-reduce:animate-none";
-
 export const completeRowEnterAnimation =
   "animate-in fade-in-0 zoom-in-95 slide-in-from-top-1 duration-150 ease-out-cubic motion-reduce:animate-none";
 

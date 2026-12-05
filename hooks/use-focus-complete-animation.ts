@@ -5,6 +5,7 @@ import {
   setFocusListItemStatus,
   type FocusListItem,
 } from "@/lib/focus-list";
+import { COMPLETE_EXIT_MS } from "@/app/planner/components/focus-board/constants";
 
 const COMPLETE_ENTER_MS = 150;
 
@@ -15,16 +16,34 @@ export function useFocusCompleteAnimation(
   const [exitingTodoSnapshots, setExitingTodoSnapshots] = useState<
     Map<string, FocusListItem>
   >(new Map());
+  const exitingTodoSnapshotsRef = useRef(exitingTodoSnapshots);
   const [enteringCompleteIds, setEnteringCompleteIds] = useState<Set<string>>(
     new Set()
   );
   const enterTimeoutsRef = useRef<Map<string, number>>(new Map());
+  const exitTimeoutsRef = useRef<Map<string, number>>(new Map());
+
+  const replaceExitingSnapshots = useCallback(
+    (next: Map<string, FocusListItem>) => {
+      exitingTodoSnapshotsRef.current = next;
+      setExitingTodoSnapshots(next);
+    },
+    []
+  );
 
   const clearEnterTimeout = useCallback((itemId: string) => {
     const timeout = enterTimeoutsRef.current.get(itemId);
     if (timeout) {
       clearTimeout(timeout);
       enterTimeoutsRef.current.delete(itemId);
+    }
+  }, []);
+
+  const clearExitTimeout = useCallback((itemId: string) => {
+    const timeout = exitTimeoutsRef.current.get(itemId);
+    if (timeout) {
+      clearTimeout(timeout);
+      exitTimeoutsRef.current.delete(itemId);
     }
   }, []);
 
@@ -52,14 +71,34 @@ export function useFocusCompleteAnimation(
   );
 
   useEffect(() => {
-    const timeouts = enterTimeoutsRef.current;
+    const enterTimeouts = enterTimeoutsRef.current;
+    const exitTimeouts = exitTimeoutsRef.current;
     return () => {
-      for (const timeout of timeouts.values()) {
+      for (const timeout of enterTimeouts.values()) {
         clearTimeout(timeout);
       }
-      timeouts.clear();
+      for (const timeout of exitTimeouts.values()) {
+        clearTimeout(timeout);
+      }
+      enterTimeouts.clear();
+      exitTimeouts.clear();
     };
   }, []);
+
+  const finishExit = useCallback(
+    (itemId: string) => {
+      if (!exitingTodoSnapshotsRef.current.has(itemId)) {
+        return;
+      }
+
+      clearExitTimeout(itemId);
+      const next = new Map(exitingTodoSnapshotsRef.current);
+      next.delete(itemId);
+      replaceExitingSnapshots(next);
+      scheduleEnterAnimation(itemId);
+    },
+    [clearExitTimeout, replaceExitingSnapshots, scheduleEnterAnimation]
+  );
 
   const handleStartComplete = useCallback(
     (itemId: string, items: FocusListItem[]) => {
@@ -74,22 +113,30 @@ export function useFocusCompleteAnimation(
         return;
       }
 
-      setExitingTodoSnapshots((previous) => new Map(previous).set(itemId, item));
+      const next = new Map(exitingTodoSnapshotsRef.current);
+      next.set(itemId, item);
+      replaceExitingSnapshots(next);
+
+      clearExitTimeout(itemId);
+      const timeout = window.setTimeout(() => {
+        finishExit(itemId);
+      }, COMPLETE_EXIT_MS);
+      exitTimeoutsRef.current.set(itemId, timeout);
     },
-    [onPersistComplete, prefersReducedMotion]
+    [
+      clearExitTimeout,
+      finishExit,
+      onPersistComplete,
+      prefersReducedMotion,
+      replaceExitingSnapshots,
+    ]
   );
 
-  const handleExitAnimationEnd = useCallback(
-    (itemId: string) => {
-      setExitingTodoSnapshots((previous) => {
-        const next = new Map(previous);
-        next.delete(itemId);
-        return next;
-      });
-      scheduleEnterAnimation(itemId);
-    },
-    [scheduleEnterAnimation]
-  );
+  const releaseExitingSnapshots = useCallback(() => {
+    for (const itemId of exitingTodoSnapshotsRef.current.keys()) {
+      finishExit(itemId);
+    }
+  }, [finishExit]);
 
   const getTodoDisplayItems = useCallback(
     (items: FocusListItem[]) => {
@@ -114,8 +161,9 @@ export function useFocusCompleteAnimation(
     enteringCompleteIds,
     getTodoDisplayItems,
     handleStartComplete,
-    handleExitAnimationEnd,
+    handleExitAnimationEnd: finishExit,
     isExiting,
+    releaseExitingSnapshots,
   };
 }
 

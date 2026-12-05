@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, type Dispatch, type DragEvent, type SetStateAction } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type Dispatch,
+  type DragEvent,
+  type SetStateAction,
+} from "react";
 import {
   DndContext,
   KeyboardSensor,
@@ -33,9 +40,11 @@ import {
   useFocusCompleteAnimation,
 } from "@/hooks/use-focus-complete-animation";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { FocusBoardHeader } from "./focus-board-header";
 import { FocusStatusColumn } from "./focus-status-column";
 import { FocusBoardEmptyState } from "./focus-board-empty-state";
 import { FocusBoardAddField } from "./focus-board-add-field";
+import { CompleteSection } from "./focus-complete-section";
 
 interface FocusBoardProps {
   items: FocusListItem[];
@@ -49,6 +58,8 @@ export function FocusBoard({
   brainDumpCandidates,
 }: FocusBoardProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const [activeTab, setActiveTab] = useState<FocusItemStatus>("todo");
+  const [addDraft, setAddDraft] = useState("");
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -72,6 +83,7 @@ export function FocusBoard({
     handleStartComplete,
     handleExitAnimationEnd,
     isExiting,
+    releaseExitingSnapshots,
   } = useFocusCompleteAnimation(handlePersistComplete, prefersReducedMotion);
 
   const itemsByStatus = useMemo(
@@ -157,6 +169,16 @@ export function FocusBoard({
     [onItemsChange]
   );
 
+  const handleTabChange = useCallback(
+    (tab: FocusItemStatus) => {
+      if (tab !== "todo") {
+        releaseExitingSnapshots();
+      }
+      setActiveTab(tab);
+    },
+    [releaseExitingSnapshots]
+  );
+
   const handleDropAtIndex = useCallback(
     (status: FocusItemStatus, targetIndex: number, event: DragEvent) => {
       event.preventDefault();
@@ -171,52 +193,63 @@ export function FocusBoard({
     [onItemsChange]
   );
 
-  const addField = <FocusBoardAddField onAdd={handleAddSource} />;
-
+  const addField = (
+    <FocusBoardAddField
+      draft={addDraft}
+      onDraftChange={setAddDraft}
+      onAdd={handleAddSource}
+    />
+  );
   const isEmpty = items.length === 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col rounded-md border border-input bg-card p-4 shadow-xs sm:p-5">
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={handleDragEnd}
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scrollbar-themed pr-1 lg:min-h-full">
-          {isEmpty ? (
-            <FocusBoardEmptyState>{addField}</FocusBoardEmptyState>
-          ) : (
-            FOCUS_STATUS_ORDER.map((status) => (
-              <FocusStatusColumn
-                key={status}
-                status={status}
-                items={
-                  status === "complete"
-                    ? completeDisplayItems
-                    : itemsByStatus[status]
-                }
-                todoDisplayItems={
-                  status === "todo" ? todoDisplayItems : undefined
-                }
-                getItemLabel={getItemLabel}
-                getItemSubitems={getItemSubitems}
-                getItemDescription={() => undefined}
-                isExiting={isExiting}
-                enteringCompleteIds={enteringCompleteIds}
-                dropTargetIndex={null}
-                prefersReducedMotion={prefersReducedMotion}
-                onDropAtIndex={handleDropAtIndex}
-                onDragEnterIndex={() => {}}
-                onStartComplete={handleStartCompleteItem}
-                onExitAnimationEnd={handleExitAnimationEnd}
-                onReopen={handleReopen}
-                onRemove={handleRemove}
-                footer={status === "todo" ? addField : undefined}
-              />
-            ))
-          )}
-        </div>
-      </DndContext>
+      <FocusBoardHeader
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        todoCount={todoDisplayItems.length}
+        completeCount={completeDisplayItems.length}
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto scrollbar-themed pr-1">
+        {activeTab === "complete" ? (
+          <CompleteSection
+            items={itemsByStatus.complete}
+            getItemLabel={getItemLabel}
+            getItemSubitems={getItemSubitems}
+            getItemDescription={() => undefined}
+            enteringCompleteIds={enteringCompleteIds}
+            dropTargetIndex={null}
+            onDropAtIndex={handleDropAtIndex}
+            onDragEnterIndex={() => {}}
+            onReopen={handleReopen}
+            onRemove={handleRemove}
+          />
+        ) : isEmpty ? (
+          <FocusBoardEmptyState>{addField}</FocusBoardEmptyState>
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <FocusStatusColumn
+              items={itemsByStatus.todo}
+              todoDisplayItems={todoDisplayItems}
+              getItemLabel={getItemLabel}
+              getItemSubitems={getItemSubitems}
+              getItemDescription={() => undefined}
+              isExiting={isExiting}
+              prefersReducedMotion={prefersReducedMotion}
+              onStartComplete={handleStartCompleteItem}
+              onExitAnimationEnd={handleExitAnimationEnd}
+              onReopen={handleReopen}
+              onRemove={handleRemove}
+              footer={addField}
+            />
+          </DndContext>
+        )}
+      </div>
     </div>
   );
 }
