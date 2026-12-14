@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -123,6 +123,7 @@ function BookTableRow({
 }) {
   const href = bookHref(book.id);
   const percent = getProgressPercent(book.currentPage, book.totalPages);
+  const coverRef = useRef<HTMLSpanElement>(null);
 
   return (
     <tr className="group relative cursor-pointer transition-colors duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/35 focus-within:bg-muted/35 motion-reduce:transition-none">
@@ -137,10 +138,13 @@ function BookTableRow({
         <div className="flex min-w-0 items-center gap-3">
           <BookCoverThumb
             book={book}
+            coverRef={coverRef}
             className="h-10 w-[1.7rem] rounded-[2px] shadow-none"
           />
           <BookRowTitleLink
+            book={book}
             href={href}
+            coverRef={coverRef}
             className="block truncate text-[15px] font-medium tracking-[-0.015em] group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4"
           >
             {book.title}

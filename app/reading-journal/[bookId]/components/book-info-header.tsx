@@ -43,6 +43,44 @@ interface BookInfoHeaderProps {
 const DATE_PICKER_CLASS =
   "h-8 w-full min-w-0 flex-1 truncate border-dashed px-2.5 text-xs sm:w-auto sm:flex-none sm:text-sm";
 
+export const BOOK_DETAIL_COVER_GRID_CLASS =
+  "grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-4";
+
+export function BookDetailCover({
+  bookId,
+  title,
+  coverUrl,
+}: {
+  bookId: string;
+  title: string;
+  coverUrl: string;
+}) {
+  return (
+    <div className="sm:row-span-4">
+      <div
+        data-book-cover-id={bookId}
+        className="aspect-[2/3] overflow-hidden rounded-md border border-(--journal-border) bg-muted"
+      >
+        {coverUrl ? (
+          <BookCoverImage
+            src={coverUrl}
+            alt={title}
+            sizes="(max-width: 640px) 96px, 144px"
+            priority
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-(--journal-border)/40 p-3 text-center">
+            <BookOpen className="size-6 text-(color:--journal-muted-ink)" />
+            <span className="line-clamp-3 text-xs font-medium text-(color:--journal-muted-ink)">
+              {title}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function parseLocalDate(value: string | null): Date | undefined {
   return value ? new Date(`${value}T00:00:00`) : undefined;
 }
@@ -102,26 +140,7 @@ export function BookInfoHeader({
   ].filter(Boolean);
 
   return (
-    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-x-6 sm:gap-y-4">
-      <div className="sm:row-span-4">
-        <div className="aspect-[2/3] overflow-hidden rounded-md border border-(--journal-border) bg-muted">
-          {book.coverUrl ? (
-            <BookCoverImage
-              src={book.coverUrl}
-              alt={book.title}
-              sizes="(max-width: 640px) 96px, 144px"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-(--journal-border)/40 p-3 text-center">
-              <BookOpen className="size-6 text-(color:--journal-muted-ink)" />
-              <span className="line-clamp-3 text-xs font-medium text-(color:--journal-muted-ink)">
-                {book.title}
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
+    <>
       <div className="flex min-w-0 flex-col gap-3 sm:gap-4">
         <div className="space-y-1.5 sm:space-y-2">
           <div className="flex flex-wrap items-start gap-2 sm:gap-3">
@@ -226,6 +245,6 @@ export function BookInfoHeader({
         onOpenChange={setDeleteOpen}
         onConfirm={() => void onDelete()}
       />
-    </div>
+    </>
   );
 }

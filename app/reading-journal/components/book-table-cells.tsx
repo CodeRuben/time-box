@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
 import Link from "next/link";
 import { BookOpen, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,8 @@ import {
 } from "@/lib/reading-journal-types";
 import type { BookSortColumn } from "@/lib/book-table-sort";
 import { BookCoverImage } from "./book-cover-image";
+import { isPlainLeftClick } from "@/lib/view-transition";
+import { useBookTransition } from "./book-transition-context";
 
 export const SORT_COLUMNS: {
   value: BookSortColumn;
@@ -85,12 +87,16 @@ export function bookHref(bookId: string): string {
 export function BookCoverThumb({
   book,
   className,
+  coverRef,
 }: {
   book: BookSummaryView;
   className?: string;
+  coverRef?: Ref<HTMLSpanElement>;
 }) {
   return (
     <span
+      ref={coverRef}
+      data-book-cover-id={book.id}
       className={cn(
         "relative h-11 w-[1.85rem] shrink-0 overflow-hidden rounded-sm border border-border/70 bg-muted shadow-sm",
         "dark:border-border dark:bg-background/40 dark:shadow-none",
@@ -226,17 +232,28 @@ export function TagsButton({
 }
 
 export function BookRowTitleLink({
+  book,
   href,
+  coverRef,
   children,
   className,
 }: {
+  book: BookSummaryView;
   href: string;
+  coverRef: RefObject<HTMLSpanElement | null>;
   children: ReactNode;
   className?: string;
 }) {
+  const { navigateToBook } = useBookTransition();
+
   return (
     <Link
       href={href}
+      onClick={(event) => {
+        if (!isPlainLeftClick(event)) return;
+        event.preventDefault();
+        navigateToBook(book, coverRef.current);
+      }}
       className={cn(
         "min-w-0 text-sm font-semibold tracking-tight text-foreground",
         "after:absolute after:inset-0 focus-visible:relative focus-visible:z-10",

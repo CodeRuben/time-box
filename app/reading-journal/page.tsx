@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-screen";
@@ -8,6 +8,7 @@ import { FeatureGate } from "../components/feature-gate";
 import { AddBookDialog } from "./components/add-book-dialog";
 import { BookTagFilter } from "./components/book-tag-filter";
 import { BookStatusSection } from "./components/book-status-section";
+import { useBookTransition } from "./components/book-transition-context";
 import { ManageBookTagsDialog } from "./components/manage-book-tags-dialog";
 import { YearRecap } from "./components/year-recap";
 import { useBookList } from "./hooks/use-book-list";
@@ -64,6 +65,8 @@ function BookLogLists({
 }
 
 function ReadingJournalContent() {
+  const { cacheBookList, getCachedBookList, completeTransitionForRoute } =
+    useBookTransition();
   const {
     isLoading,
     books,
@@ -80,9 +83,20 @@ function ReadingJournalContent() {
     addDialogOpen,
     setAddDialogOpen,
     createBook,
-  } = useBookList();
+  } = useBookList(getCachedBookList());
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
   const editingBook = books.find((book) => book.id === editingBookId) ?? null;
+
+  useEffect(() => {
+    if (!isLoading) {
+      cacheBookList(books);
+    }
+  }, [books, cacheBookList, isLoading]);
+
+  useLayoutEffect(() => {
+    if (isLoading) return;
+    completeTransitionForRoute("/reading-journal", null);
+  }, [completeTransitionForRoute, isLoading]);
 
   if (isLoading) {
     return <LoadingScreen />;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -15,6 +15,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { PAGE_FEATURES } from "@/lib/features";
+import {
+  completeRouteViewTransition,
+  registerRouteScrollReset,
+} from "@/lib/view-transition";
 import {
   AccountHeaderControl,
   LogoMarkA,
@@ -46,11 +50,50 @@ export function AppShell({ children }: AppShellProps) {
   const [navItems, setNavItems] = useState<NavItem[] | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const pageContentRef = useRef<HTMLDivElement>(null);
+  const prevPathnameRef = useRef(pathname);
+  const fadeAnimationRef = useRef<Animation | null>(null);
+
+  useLayoutEffect(() => {
+    return registerRouteScrollReset(() => {
+      scrollRef.current?.scrollTo(0, 0);
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    const previousPathname = prevPathnameRef.current;
+    prevPathnameRef.current = pathname;
+
+    if (pathname && previousPathname !== pathname) {
+      scrollRef.current?.scrollTo(0, 0);
+    }
+
+    if (pathname) {
+      completeRouteViewTransition(pathname);
+    }
+
+    if (!pathname || previousPathname === pathname) return;
+    if (document.documentElement.dataset.viewTransitioning === "true") return;
+
+    const el = pageContentRef.current;
+    if (!el || typeof el.animate !== "function") return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    fadeAnimationRef.current?.cancel();
+    fadeAnimationRef.current = el.animate(
+      [{ opacity: 0 }, { opacity: 1 }],
+      {
+        duration: prefersReducedMotion ? 150 : 280,
+        easing: "cubic-bezier(0.19, 1, 0.22, 1)",
+      }
+    );
+  }, [pathname]);
 
   useEffect(() => {
     setMobileMenuOpen(false);
-    // Next.js only resets window scroll; this pane stays mounted in the root layout.
-    scrollRef.current?.scrollTo(0, 0);
   }, [pathname]);
 
   useEffect(() => {
@@ -83,7 +126,11 @@ export function AppShell({ children }: AppShellProps) {
   }, [status]);
 
   if (!pathname || !isChromePath(pathname)) {
-    return <div className="min-h-dvh bg-background">{children}</div>;
+    return (
+      <div ref={pageContentRef} className="min-h-dvh bg-background">
+        {children}
+      </div>
+    );
   }
 
   const mobileHeader =
@@ -126,7 +173,7 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background md:bg-rail-bg">
-      <aside className="hidden h-full w-[4.75rem] shrink-0 flex-col text-rail-foreground md:flex">
+      <aside className="app-sidebar hidden h-full w-[4.75rem] shrink-0 flex-col text-rail-foreground md:flex">
         <div className="flex shrink-0 items-center justify-center px-1 pt-5 pb-5">
           <Link href="/" aria-label="Timebox" className="text-current">
             <LogoMarkA />
@@ -159,7 +206,7 @@ export function AppShell({ children }: AppShellProps) {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col md:overflow-hidden md:border-l md:border-border md:bg-background">
-        <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-4 backdrop-blur md:hidden">
+        <header className="app-mobile-header sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 bg-background/85 px-4 backdrop-blur md:hidden">
           {mobileHeader}
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <AccountHeaderControl />
@@ -170,7 +217,7 @@ export function AppShell({ children }: AppShellProps) {
           ref={scrollRef}
           className="relative min-h-0 flex-1 overflow-y-auto scrollbar-themed"
         >
-          {children}
+          <div ref={pageContentRef}>{children}</div>
         </div>
       </div>
     </div>

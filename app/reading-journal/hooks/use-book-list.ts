@@ -73,27 +73,37 @@ function replaceBookTags(
   );
 }
 
-export function useBookList() {
-  const [books, setBooks] = useState<BookSummaryView[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export function useBookList(initialBooks?: BookSummaryView[] | null) {
+  const seededOnMountRef = useRef(initialBooks != null);
+  const [books, setBooks] = useState<BookSummaryView[]>(
+    () => initialBooks ?? []
+  );
+  const [isLoading, setIsLoading] = useState(() => !seededOnMountRef.current);
   const [isCreating, setIsCreating] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [selectedTagKeys, setSelectedTagKeys] = useState<string[]>([]);
   const [updatingTagBookId, setUpdatingTagBookId] = useState<string | null>(null);
   const booksRef = useRef(books);
+  const listRevisionRef = useRef(0);
   booksRef.current = books;
 
   useEffect(() => {
     let cancelled = false;
+    const seededOnMount = seededOnMountRef.current;
+    const revisionAtStart = listRevisionRef.current;
 
     async function load() {
-      setIsLoading(true);
+      if (!seededOnMount) {
+        setIsLoading(true);
+      }
       try {
         const loaded = await fetchBooks();
-        if (!cancelled) setBooks(loaded);
+        if (!cancelled && listRevisionRef.current === revisionAtStart) {
+          setBooks(loaded);
+        }
       } catch (error) {
         console.error("Failed to load books:", error);
-        if (!cancelled) setBooks([]);
+        if (!cancelled && !seededOnMount) setBooks([]);
       } finally {
         if (!cancelled) setIsLoading(false);
       }
@@ -151,6 +161,7 @@ export function useBookList() {
   }, []);
 
   const addTag = useCallback(async (bookId: string, name: string) => {
+    listRevisionRef.current += 1;
     const optimisticTag = normalizeBookTag(name);
     const previous = booksRef.current;
     const book = previous.find((item) => item.id === bookId);
@@ -190,6 +201,7 @@ export function useBookList() {
   }, []);
 
   const removeTag = useCallback(async (bookId: string, tag: BookTag) => {
+    listRevisionRef.current += 1;
     const previous = booksRef.current;
     const book = previous.find((item) => item.id === bookId);
     if (!book) return;
@@ -218,6 +230,7 @@ export function useBookList() {
   const createBook = useCallback(
     async (input: CreateBookInput) => {
       setIsCreating(true);
+      listRevisionRef.current += 1;
       try {
         const created = await createBookRequest(input);
         const refreshed = await fetchBooks();

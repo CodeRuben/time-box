@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import {
   BicepsFlexed,
@@ -28,6 +29,10 @@ import {
 } from "@/components/ui/popover";
 import { PAGE_FEATURES, type PageFeatureKey } from "@/lib/features";
 import { cn } from "@/lib/utils";
+import {
+  isPlainLeftClick,
+  navigateWithViewTransition,
+} from "@/lib/view-transition";
 
 export type NavItem = {
   href: string;
@@ -278,13 +283,20 @@ function NavLinkItem({
   onNavigate?: () => void;
   ref?: (el: HTMLAnchorElement | null) => void;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const styles = NAV_APPEARANCE[appearance];
 
   return (
     <Link
       ref={ref}
       href={item.href}
-      onClick={onNavigate}
+      onClick={(event) => {
+        onNavigate?.();
+        if (!isPlainLeftClick(event) || pathname === item.href) return;
+        event.preventDefault();
+        navigateWithViewTransition(router, item.href);
+      }}
       aria-current={isActive ? "page" : undefined}
       className={cn(styles.base, isActive ? styles.active : styles.idle)}
     >

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ReadingJournalTransitionProvider } from "./components/book-transition-context";
 
 export const metadata: Metadata = {
   title: "Books",
@@ -9,5 +10,9 @@ export default function ReadingJournalLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="journal-paper">{children}</div>;
+  return (
+    <ReadingJournalTransitionProvider>
+      <div className="journal-paper">{children}</div>
+    </ReadingJournalTransitionProvider>
+  );
 }

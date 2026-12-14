@@ -387,3 +387,72 @@
   --ease-in-out-expo: cubic-bezier(1, 0, 0, 1);
   --ease-in-out-circ: cubic-bezier(0.785, 0.135, 0.15, 0.86);
 }
+
+/* Reading journal & app-wide page transitions */
+@media (min-width: 768px) {
+  .app-sidebar {
+    view-transition-name: app-sidebar;
+  }
+}
+
+@media (max-width: 767px) {
+  .app-mobile-header {
+    view-transition-name: app-mobile-header;
+  }
+}
+
+::view-transition-group(app-sidebar),
+::view-transition-group(app-mobile-header) {
+  animation-duration: 160ms;
+}
+
+::view-transition-old(root) {
+  animation: book-page-fade-out 220ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: book-page-fade-in 280ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+::view-transition-group(book-cover-hero) {
+  z-index: 2;
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(book-cover-hero),
+::view-transition-new(book-cover-hero) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  overflow: hidden;
+}
+
+@keyframes book-page-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes book-page-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 150ms;
+  }
+
+  ::view-transition-group(book-cover-hero) {
+    animation: none;
+  }
+}

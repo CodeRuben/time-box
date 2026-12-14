@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,8 @@ import { formatRating } from "@/lib/reading-progress";
 import type { BookSummaryView } from "@/lib/reading-journal-types";
 import { Card, CardContent } from "@/components/ui/card";
 import { BookCoverThumb, bookHref } from "./book-table-cells";
+import { useBookTransition } from "./book-transition-context";
+import { isPlainLeftClick } from "@/lib/view-transition";
 
 interface YearRecapProps {
   books: BookSummaryView[];
@@ -47,6 +49,63 @@ function shelfAccent(bookId: string): string {
 function formatAverageRating(averageRating: number | null): string {
   if (averageRating === null) return "—";
   return `${averageRating.toFixed(2).replace(/\.?0+$/, "")}/5`;
+}
+
+function ShelfCoverLink({
+  book,
+  heightPx,
+  isSelected,
+  onHover,
+}: {
+  book: BookSummaryView;
+  heightPx: number;
+  isSelected: boolean;
+  onHover: (bookId: string) => void;
+}) {
+  const coverRef = useRef<HTMLSpanElement>(null);
+  const { navigateToBook } = useBookTransition();
+
+  return (
+    <Link
+      href={bookHref(book.id)}
+      onClick={(event) => {
+        if (!isPlainLeftClick(event)) return;
+        event.preventDefault();
+        navigateToBook(book, coverRef.current);
+      }}
+      onMouseEnter={() => onHover(book.id)}
+      onFocus={() => onHover(book.id)}
+      aria-label={book.author ? `${book.title} by ${book.author}` : book.title}
+      className={cn(
+        "flex w-[1.85rem] cursor-pointer flex-col items-center rounded-[2px] outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-sky-500 motion-reduce:transition-none",
+        isSelected ? "-translate-y-1.5" : "hover:-translate-y-0.5"
+      )}
+    >
+      <span
+        aria-hidden
+        className="mb-0.5 h-[3px] w-full rounded-full transition-opacity duration-150 motion-reduce:transition-none"
+        style={{
+          backgroundColor: shelfAccent(book.id),
+          opacity: isSelected ? 1 : 0.45,
+        }}
+      />
+      <span
+        className="block w-full overflow-hidden rounded-[2px]"
+        style={{ height: `${heightPx}px` }}
+      >
+        <BookCoverThumb
+          book={book}
+          coverRef={coverRef}
+          className={cn(
+            "block h-full w-full rounded-[2px] shadow-none transition-opacity duration-150 ease-out motion-reduce:transition-none",
+            isSelected
+              ? "opacity-100 ring-1 ring-foreground/40"
+              : "opacity-80 hover:opacity-100"
+          )}
+        />
+      </span>
+    </Link>
+  );
 }
 
 export function YearRecap({ books, year }: YearRecapProps) {
@@ -137,44 +196,13 @@ export function YearRecap({ books, year }: YearRecapProps) {
                     ? SHELF_MIN_PX
                     : Math.round(SHELF_MIN_PX + (pages / maxPages) * SHELF_RANGE_PX);
                 return (
-                  <Link
+                  <ShelfCoverLink
                     key={book.id}
-                    href={bookHref(book.id)}
-                    onMouseEnter={() => setHoveredBookId(book.id)}
-                    onFocus={() => setHoveredBookId(book.id)}
-                    aria-label={
-                      book.author
-                        ? `${book.title} by ${book.author}`
-                        : book.title
-                    }
-                    className={cn(
-                      "flex w-[1.85rem] cursor-pointer flex-col items-center rounded-[2px] outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-sky-500 motion-reduce:transition-none",
-                      isSelected ? "-translate-y-1.5" : "hover:-translate-y-0.5"
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className="mb-0.5 h-[3px] w-full rounded-full transition-opacity duration-150 motion-reduce:transition-none"
-                      style={{
-                        backgroundColor: shelfAccent(book.id),
-                        opacity: isSelected ? 1 : 0.45,
-                      }}
-                    />
-                    <span
-                      className="block w-full overflow-hidden rounded-[2px]"
-                      style={{ height: `${heightPx}px` }}
-                    >
-                      <BookCoverThumb
-                        book={book}
-                        className={cn(
-                          "block h-full w-full rounded-[2px] shadow-none transition-opacity duration-150 ease-out motion-reduce:transition-none",
-                          isSelected
-                            ? "opacity-100 ring-1 ring-foreground/40"
-                            : "opacity-80 hover:opacity-100"
-                        )}
-                      />
-                    </span>
-                  </Link>
+                    book={book}
+                    heightPx={heightPx}
+                    isSelected={isSelected}
+                    onHover={setHoveredBookId}
+                  />
                 );
               })}
               {finishedThisYear.length > shelfCovers.length && (

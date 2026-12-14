@@ -226,10 +226,10 @@ export function useBookDetail(bookId: string) {
 
   const updateNotes = useCallback(
     (notes: string) => {
+      if (!bookRef.current) return;
+
       setBook((prev) => (prev ? { ...prev, notes } : prev));
-      if (bookRef.current) {
-        bookRef.current = { ...bookRef.current, notes };
-      }
+      bookRef.current = { ...bookRef.current, notes };
       setNotesSaved(false);
       setIsSavingNotes(true);
 

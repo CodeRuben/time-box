@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -94,14 +95,20 @@ function BookMobileRow({
   const href = bookHref(book.id);
   const pageCount = getPageCountLabel(book);
   const percent = getProgressPercent(book.currentPage, book.totalPages);
+  const coverRef = useRef<HTMLSpanElement>(null);
 
   return (
     <li>
       <div className={cn("relative flex gap-3 py-3", BOOK_ROW_INTERACTION_CLASS)}>
-        <BookCoverThumb book={book} className="h-14 w-[2.35rem]" />
+        <BookCoverThumb book={book} coverRef={coverRef} className="h-14 w-[2.35rem]" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <BookRowTitleLink href={href} className="flex-1 line-clamp-2">
+            <BookRowTitleLink
+              book={book}
+              href={href}
+              coverRef={coverRef}
+              className="flex-1 line-clamp-2"
+            >
               {book.title}
             </BookRowTitleLink>
             <span className="shrink-0 pt-0.5 text-xs font-medium text-foreground">
