@@ -311,6 +311,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
   const persistIdRef = useRef(0);
   const dataVersionRef = useRef(0);
   const hasPersistableDataRef = useRef(false);
+  const isLoadingDayRef = useRef(false);
   const [daySummaryMap, setDaySummaryMap] = useState<
     Record<string, CalendarDaySummary>
   >({});
@@ -474,6 +475,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
     let isCancelled = false;
     const loadStartedAtVersion = dataVersionRef.current;
+    isLoadingDayRef.current = true;
     setIsLoading(true);
 
     const loadDay = async () => {
@@ -521,6 +523,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
         updateSummaryEntry(date, defaultData);
       } finally {
         if (!isCancelled) {
+          isLoadingDayRef.current = false;
           setIsLoading(false);
           setHasHydratedOnce(true);
         }
@@ -591,7 +594,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
   const addWorkout = useCallback(
     (newWorkout: NewWorkoutInput) => {
-      if (!storageMode) {
+      if (!storageMode || isLoadingDayRef.current) {
         return;
       }
 
@@ -628,7 +631,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
   const updateWorkout = useCallback(
     (workoutId: string, updater: (workout: Workout) => Workout) => {
-      if (!storageMode) {
+      if (!storageMode || isLoadingDayRef.current) {
         return;
       }
 
@@ -653,7 +656,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
   const deleteWorkout = useCallback(
     (workoutId: string) => {
-      if (!storageMode) {
+      if (!storageMode || isLoadingDayRef.current) {
         return;
       }
 

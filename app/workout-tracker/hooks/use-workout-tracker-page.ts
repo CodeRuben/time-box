@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   addMonths,
   eachDayOfInterval,
@@ -57,12 +57,10 @@ function getCalendarDays(month: Date): Date[] {
 export function useWorkoutTrackerPage() {
   const today = useMemo(() => new Date(), []);
   const [selectedDate, setSelectedDate] = useState<Date>(today);
-  const [calendarMonth, setCalendarMonth] = useState<Date>(startOfMonth(today));
+  const [calendarMonth, setCalendarMonth] = useState<Date>(() =>
+    startOfMonth(today),
+  );
   const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
-  const [isAddWorkoutPopoverOpen, setIsAddWorkoutPopoverOpen] = useState(false);
-  const [expandedWorkouts, setExpandedWorkouts] = useState<
-    Record<string, boolean>
-  >({});
 
   const calendarDays = useMemo(
     () => getCalendarDays(calendarMonth),
@@ -86,135 +84,154 @@ export function useWorkoutTrackerPage() {
     load: loadPreviousWorkouts,
   } = usePreviousWorkouts(selectedDate);
 
-  const selectedDateLabel = format(selectedDate, "EEEE, MMMM d, yyyy");
-  const goToPreviousMonth = () => {
+  const selectedDateLabel = useMemo(
+    () => format(selectedDate, "EEEE, MMM d"),
+    [selectedDate],
+  );
+  const selectedDateFullLabel = useMemo(
+    () => format(selectedDate, "EEEE, MMMM d, yyyy"),
+    [selectedDate],
+  );
+
+  const goToPreviousMonth = useCallback(() => {
     setCalendarMonth((prev) => subMonths(prev, 1));
-  };
+  }, []);
 
-  const goToNextMonth = () => {
+  const goToNextMonth = useCallback(() => {
     setCalendarMonth((prev) => addMonths(prev, 1));
-  };
+  }, []);
 
-  const goToToday = () => {
+  const goToToday = useCallback(() => {
     setSelectedDate(today);
     setCalendarMonth(startOfMonth(today));
-  };
+  }, [today]);
 
-  const handleChangeMonthIndex = (monthIndex: number) => {
+  const handleChangeMonthIndex = useCallback((monthIndex: number) => {
     setCalendarMonth((prev) => setMonth(prev, monthIndex));
-  };
+  }, []);
 
-  const handleChangeYear = (year: number) => {
+  const handleChangeYear = useCallback((year: number) => {
     setCalendarMonth((prev) => setYear(prev, year));
-  };
+  }, []);
 
-  const handleSelectDate = (day: Date) => {
-    setSelectedDate(day);
-    if (!isSameMonth(day, calendarMonth)) {
-      setCalendarMonth(startOfMonth(day));
-    }
-  };
+  const handleSelectDate = useCallback(
+    (day: Date) => {
+      setSelectedDate(day);
+      if (!isSameMonth(day, calendarMonth)) {
+        setCalendarMonth(startOfMonth(day));
+      }
+    },
+    [calendarMonth],
+  );
 
-  const handleClearSelectedDate = () => {
+  const handleClearSelectedDate = useCallback(() => {
     clearWorkouts();
-  };
+  }, [clearWorkouts]);
 
-  const handleAddWorkout = () => {
+  const handleAddWorkout = useCallback(() => {
     addWorkout({ type: "unknown", name: "" });
-  };
+  }, [addWorkout]);
 
-  const handleAddWorkoutPopoverOpenChange = (open: boolean) => {
-    setIsAddWorkoutPopoverOpen(open);
-  };
+  const handleTemplateSelected = useCallback(
+    (template: WorkoutTemplateDto) => {
+      addWorkout({
+        type: template.type,
+        name: template.name,
+        subtaskNames: template.exercises,
+      });
+    },
+    [addWorkout],
+  );
 
-  const handleTemplateSelected = (template: WorkoutTemplateDto) => {
-    addWorkout({
-      type: template.type,
-      name: template.name,
-      subtaskNames: template.exercises,
-    });
-    setIsAddWorkoutPopoverOpen(false);
-  };
+  const handleCopyPrevious = useCallback(
+    (workout: Workout) => {
+      addWorkout({
+        type: workout.type,
+        name: workout.name,
+        subtaskNames: workout.subtasks.map((s) => s.name),
+      });
+    },
+    [addWorkout],
+  );
 
-  const handleCopyPrevious = (workout: Workout) => {
-    addWorkout({
-      type: workout.type,
-      name: workout.name,
-      subtaskNames: workout.subtasks.map((s) => s.name),
-    });
-    setIsAddWorkoutPopoverOpen(false);
-  };
+  const handleWorkoutNameChange = useCallback(
+    (workoutId: string, name: string) => {
+      updateWorkout(workoutId, (current) => ({ ...current, name }));
+    },
+    [updateWorkout],
+  );
 
-  const handleWorkoutNameChange = (workout: Workout, name: string) => {
-    updateWorkout(workout.id, (current) => ({ ...current, name }));
-  };
+  const handleCycleWorkoutType = useCallback(
+    (workoutId: string) => {
+      updateWorkout(workoutId, (current) => ({
+        ...current,
+        type: cycleWorkoutType(current.type),
+      }));
+    },
+    [updateWorkout],
+  );
 
-  const handleCycleWorkoutType = (workout: Workout) => {
-    updateWorkout(workout.id, (current) => ({
-      ...current,
-      type: cycleWorkoutType(current.type),
-    }));
-  };
+  const handleAddSubtask = useCallback(
+    (workoutId: string) => {
+      updateWorkout(workoutId, (current) => ({
+        ...current,
+        subtasks: [
+          ...current.subtasks,
+          {
+            id: crypto.randomUUID(),
+            name: "",
+            status: "pending",
+          },
+        ],
+      }));
+    },
+    [updateWorkout],
+  );
 
-  const handleAddSubtask = (workout: Workout) => {
-    updateWorkout(workout.id, (current) => ({
-      ...current,
-      subtasks: [
-        ...current.subtasks,
-        {
-          id: crypto.randomUUID(),
-          name: "",
-          status: "pending",
-        },
-      ],
-    }));
-  };
+  const handleSubtaskNameChange = useCallback(
+    (workoutId: string, subtaskId: string, name: string) => {
+      updateWorkout(workoutId, (current) => ({
+        ...current,
+        subtasks: current.subtasks.map((subtask) =>
+          subtask.id === subtaskId ? { ...subtask, name } : subtask,
+        ),
+      }));
+    },
+    [updateWorkout],
+  );
 
-  const handleSubtaskNameChange = (
-    workout: Workout,
-    subtaskId: string,
-    name: string,
-  ) => {
-    updateWorkout(workout.id, (current) => ({
-      ...current,
-      subtasks: current.subtasks.map((subtask) =>
-        subtask.id === subtaskId ? { ...subtask, name } : subtask,
-      ),
-    }));
-  };
+  const handleToggleSubtask = useCallback(
+    (workoutId: string, subtaskId: string) => {
+      updateWorkout(workoutId, (current) => ({
+        ...current,
+        subtasks: current.subtasks.map((subtask) =>
+          subtask.id === subtaskId
+            ? { ...subtask, status: cycleSubtaskStatus(subtask.status) }
+            : subtask,
+        ),
+      }));
+    },
+    [updateWorkout],
+  );
 
-  const handleToggleSubtask = (workout: Workout, subtaskId: string) => {
-    updateWorkout(workout.id, (current) => ({
-      ...current,
-      subtasks: current.subtasks.map((subtask) =>
-        subtask.id === subtaskId
-          ? { ...subtask, status: cycleSubtaskStatus(subtask.status) }
-          : subtask,
-      ),
-    }));
-  };
+  const handleDeleteWorkout = useCallback(
+    (workoutId: string) => {
+      deleteWorkout(workoutId);
+    },
+    [deleteWorkout],
+  );
 
-  const handleDeleteWorkout = (workoutId: string) => {
-    deleteWorkout(workoutId);
-  };
-
-  const handleDeleteSubtask = (workout: Workout, subtaskId: string) => {
-    updateWorkout(workout.id, (current) => ({
-      ...current,
-      subtasks: current.subtasks.filter((subtask) => subtask.id !== subtaskId),
-    }));
-  };
-
-  const isWorkoutExpanded = (workoutId: string) => {
-    return expandedWorkouts[workoutId] ?? true;
-  };
-
-  const toggleWorkoutExpanded = (workoutId: string) => {
-    setExpandedWorkouts((prev) => ({
-      ...prev,
-      [workoutId]: !(prev[workoutId] ?? true),
-    }));
-  };
+  const handleDeleteSubtask = useCallback(
+    (workoutId: string, subtaskId: string) => {
+      updateWorkout(workoutId, (current) => ({
+        ...current,
+        subtasks: current.subtasks.filter(
+          (subtask) => subtask.id !== subtaskId,
+        ),
+      }));
+    },
+    [updateWorkout],
+  );
 
   return {
     calendarDays,
@@ -222,16 +239,15 @@ export function useWorkoutTrackerPage() {
     data,
     autosaveStatus,
     getDaySummaryForDate,
-    isAddWorkoutPopoverOpen,
     isClearDialogOpen,
     isLoading,
     isInitialLoading,
     selectedDate,
     selectedDateLabel,
+    selectedDateFullLabel,
     today,
     handleAddSubtask,
     handleAddWorkout,
-    handleAddWorkoutPopoverOpenChange,
     handleClearSelectedDate,
     handleCopyPrevious,
     handleCycleWorkoutType,
@@ -245,10 +261,7 @@ export function useWorkoutTrackerPage() {
     isPreviousWorkoutsLoading,
     loadPreviousWorkouts,
     previousWorkoutEntries,
-    isWorkoutExpanded,
-    setIsAddWorkoutPopoverOpen,
     setIsClearDialogOpen,
-    toggleWorkoutExpanded,
     goToPreviousMonth,
     goToNextMonth,
     goToToday,

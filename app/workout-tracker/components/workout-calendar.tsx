@@ -7,8 +7,8 @@ import {
   formatWorkoutDateKey,
   type CalendarDaySummary,
 } from "@/lib/use-workout-storage";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -16,12 +16,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WEEKDAY_LABELS } from "../constants";
+import { WEEKDAY_LABELS, WORKOUT_CARD_HEADER_CLASS } from "../constants";
 import { CalendarDayCell } from "./calendar-day-cell";
 import { WorkoutTypeLegend } from "./workout-type-legend";
 
 const MONTH_YEAR_SELECT_CLASS =
   "h-8 cursor-pointer border-transparent bg-transparent px-1.5 text-base font-semibold text-foreground shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:hover:bg-transparent sm:h-9 sm:px-2 sm:text-xl [&_svg:not([class*='text-'])]:text-foreground";
+
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
+  value: String(index),
+  label: format(new Date(2026, index, 1), "MMMM"),
+}));
 
 interface WorkoutCalendarProps {
   calendarDays: Date[];
@@ -47,13 +52,6 @@ function getYearOptions(todayYear: number, activeYear: number): number[] {
   return years;
 }
 
-function getMonthOptions(): Array<{ value: string; label: string }> {
-  return Array.from({ length: 12 }, (_, index) => ({
-    value: String(index),
-    label: format(new Date(2026, index, 1), "MMMM"),
-  }));
-}
-
 export function WorkoutCalendar({
   calendarDays,
   calendarMonth,
@@ -71,11 +69,15 @@ export function WorkoutCalendar({
     () => getYearOptions(today.getFullYear(), calendarMonth.getFullYear()),
     [today, calendarMonth],
   );
-  const monthOptions = useMemo(() => getMonthOptions(), []);
 
   return (
-    <Card className="gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
-      <CardHeader className="flex items-center gap-0 border-b border-border px-3 py-3 !pb-3 sm:px-6 sm:py-3.5 sm:!pb-3.5">
+    <div className="flex min-w-0 flex-col">
+      <div
+        className={cn(
+          WORKOUT_CARD_HEADER_CLASS,
+          "px-3 py-3 sm:px-6 sm:py-3.5",
+        )}
+      >
         <div className="flex w-full items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-0.5 sm:gap-1.5">
             <Select
@@ -89,7 +91,7 @@ export function WorkoutCalendar({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {monthOptions.map((month) => (
+                {MONTH_OPTIONS.map((month) => (
                   <SelectItem key={month.value} value={month.value}>
                     {month.label}
                   </SelectItem>
@@ -151,9 +153,9 @@ export function WorkoutCalendar({
             </Button>
           </div>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="px-2 py-3 sm:p-5">
+      <div className="flex-1 px-2 py-3 sm:p-5">
         <div className="mb-1 grid grid-cols-7 gap-1 sm:mb-2 sm:gap-2.5">
           {WEEKDAY_LABELS.map((weekday) => (
             <div
@@ -180,7 +182,7 @@ export function WorkoutCalendar({
         </div>
 
         <WorkoutTypeLegend className="mt-3 border-t border-border/60 pt-3 md:hidden" />
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

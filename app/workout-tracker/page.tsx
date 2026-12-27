@@ -3,6 +3,13 @@
 import { useState } from "react";
 import { isSameDay } from "date-fns";
 import { ChartColumn, Download } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { LoadingScreen } from "@/components/ui/loading-screen";
+import { AutosaveIndicator } from "../components/autosave-indicator";
+import { FeatureGate } from "../components/feature-gate";
+import { AddWorkoutActions } from "./components/add-workout-actions";
 import { ClearWorkoutsDialog } from "./components/clear-workouts-dialog";
 import { ExportWorkoutsDialog } from "./components/export-workouts-dialog";
 import { HistoricalInsightsSheet } from "./components/historical-insights-sheet";
@@ -10,11 +17,6 @@ import { SelectedDayCard } from "./components/selected-day-card";
 import { WorkoutCalendar } from "./components/workout-calendar";
 import { useWorkoutExport } from "./hooks/use-workout-export";
 import { useWorkoutTrackerPage } from "./hooks/use-workout-tracker-page";
-import { AutosaveIndicator } from "../components/autosave-indicator";
-import { useSession } from "next-auth/react";
-import { Button } from "@/components/ui/button";
-import { LoadingScreen } from "@/components/ui/loading-screen";
-import { FeatureGate } from "../components/feature-gate";
 
 function WorkoutTrackerPageContent() {
   const { status } = useSession();
@@ -25,12 +27,12 @@ function WorkoutTrackerPageContent() {
     data,
     autosaveStatus,
     getDaySummaryForDate,
-    isAddWorkoutPopoverOpen,
     isClearDialogOpen,
     isLoading,
     isInitialLoading,
     selectedDate,
     selectedDateLabel,
+    selectedDateFullLabel,
     today,
     goToNextMonth,
     goToPreviousMonth,
@@ -39,7 +41,6 @@ function WorkoutTrackerPageContent() {
     handleChangeYear,
     handleAddSubtask,
     handleAddWorkout,
-    handleAddWorkoutPopoverOpenChange,
     handleClearSelectedDate,
     handleCopyPrevious,
     handleCycleWorkoutType,
@@ -53,10 +54,7 @@ function WorkoutTrackerPageContent() {
     isPreviousWorkoutsLoading,
     loadPreviousWorkouts,
     previousWorkoutEntries,
-    isWorkoutExpanded,
-    setIsAddWorkoutPopoverOpen,
     setIsClearDialogOpen,
-    toggleWorkoutExpanded,
   } = useWorkoutTrackerPage();
   const {
     isDialogOpen: isExportDialogOpen,
@@ -73,7 +71,7 @@ function WorkoutTrackerPageContent() {
   return (
     <div className="min-h-screen px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 lg:mb-8">
           <div>
             <h1 className="text-[32px] font-bold leading-tight text-foreground">
               Workout Tracker
@@ -87,7 +85,7 @@ function WorkoutTrackerPageContent() {
               type="button"
               variant="outline"
               size="icon"
-              className="active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="will-change-transform ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
               onClick={() => setIsInsightsOpen(true)}
               aria-label="Workout Insights"
               title="Workout Insights"
@@ -109,54 +107,54 @@ function WorkoutTrackerPageContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <WorkoutCalendar
-            calendarDays={calendarDays}
-            calendarMonth={calendarMonth}
-            selectedDate={selectedDate}
-            today={today}
-            onSelectDate={handleSelectDate}
-            onPreviousMonth={goToPreviousMonth}
-            onNextMonth={goToNextMonth}
-            onGoToToday={goToToday}
-            onChangeMonth={handleChangeMonthIndex}
-            onChangeYear={handleChangeYear}
-            getDaySummaryForDate={getDaySummaryForDate}
-          />
+        <Card className="gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_390px]">
+            <WorkoutCalendar
+              calendarDays={calendarDays}
+              calendarMonth={calendarMonth}
+              selectedDate={selectedDate}
+              today={today}
+              onSelectDate={handleSelectDate}
+              onPreviousMonth={goToPreviousMonth}
+              onNextMonth={goToNextMonth}
+              onGoToToday={goToToday}
+              onChangeMonth={handleChangeMonthIndex}
+              onChangeYear={handleChangeYear}
+              getDaySummaryForDate={getDaySummaryForDate}
+            />
 
-          <SelectedDayCard
-            isAddWorkoutPopoverOpen={isAddWorkoutPopoverOpen}
-            isLoading={isLoading}
-            isSelectedToday={isSameDay(selectedDate, today)}
-            selectedDateLabel={selectedDateLabel}
-            workouts={data.workouts}
-            onOpenClearDialog={() => setIsClearDialogOpen(true)}
-            onAddWorkoutPopoverOpenChange={handleAddWorkoutPopoverOpenChange}
-            onAddBlankWorkout={() => {
-              handleAddWorkout();
-              setIsAddWorkoutPopoverOpen(false);
-            }}
-            onSelectTemplate={handleTemplateSelected}
-            onCopyPrevious={handleCopyPrevious}
-            previousWorkoutEntries={previousWorkoutEntries}
-            isPreviousWorkoutsLoading={isPreviousWorkoutsLoading}
-            onLoadPreviousWorkouts={loadPreviousWorkouts}
-            isWorkoutExpanded={isWorkoutExpanded}
-            onToggleWorkoutExpanded={toggleWorkoutExpanded}
-            onCycleWorkoutType={handleCycleWorkoutType}
-            onDeleteWorkout={(workout) => handleDeleteWorkout(workout.id)}
-            onWorkoutNameChange={handleWorkoutNameChange}
-            onToggleSubtask={handleToggleSubtask}
-            onSubtaskNameChange={handleSubtaskNameChange}
-            onDeleteSubtask={handleDeleteSubtask}
-            onAddSubtask={handleAddSubtask}
-          />
-        </div>
+            <SelectedDayCard
+              isLoading={isLoading}
+              isSelectedToday={isSameDay(selectedDate, today)}
+              selectedDateLabel={selectedDateLabel}
+              workouts={data.workouts}
+              onOpenClearDialog={() => setIsClearDialogOpen(true)}
+              onCycleWorkoutType={handleCycleWorkoutType}
+              onDeleteWorkout={handleDeleteWorkout}
+              onWorkoutNameChange={handleWorkoutNameChange}
+              onToggleSubtask={handleToggleSubtask}
+              onSubtaskNameChange={handleSubtaskNameChange}
+              onDeleteSubtask={handleDeleteSubtask}
+              onAddSubtask={handleAddSubtask}
+              footer={
+                <AddWorkoutActions
+                  disabled={isLoading}
+                  onAddBlankWorkout={handleAddWorkout}
+                  onSelectTemplate={handleTemplateSelected}
+                  onCopyPrevious={handleCopyPrevious}
+                  previousWorkoutEntries={previousWorkoutEntries}
+                  isPreviousWorkoutsLoading={isPreviousWorkoutsLoading}
+                  onLoadPreviousWorkouts={loadPreviousWorkouts}
+                />
+              }
+            />
+          </div>
+        </Card>
       </div>
 
       <ClearWorkoutsDialog
         isOpen={isClearDialogOpen}
-        selectedDateLabel={selectedDateLabel}
+        selectedDateLabel={selectedDateFullLabel}
         onOpenChange={setIsClearDialogOpen}
         onConfirmClear={handleClearSelectedDate}
       />
