@@ -6,7 +6,7 @@ import {
   validateBookBody,
 } from "@/lib/book-api-helpers";
 import { prisma } from "@/lib/prisma";
-import { getCurrentPage } from "@/lib/reading-progress";
+import { getCurrentPage, getLatestThought } from "@/lib/reading-progress";
 import type {
   BookStatus,
   BookSummaryView,
@@ -23,8 +23,14 @@ interface BookRowWithEntries {
   rating: number | null;
   startedOn: string | null;
   finishedOn: string | null;
-  entries: { date: string; currentPage: number | null }[];
+  entries: {
+    date: string;
+    currentPage: number | null;
+    thoughts: string;
+    summary: string;
+  }[];
   tags: BookTag[];
+  _count?: { readingDays: number };
 }
 
 function formatBookSummary(book: BookRowWithEntries): BookSummaryView {
@@ -40,6 +46,8 @@ function formatBookSummary(book: BookRowWithEntries): BookSummaryView {
     startedOn: book.startedOn,
     finishedOn: book.finishedOn,
     tags: book.tags,
+    readingDaysCount: book._count?.readingDays ?? 0,
+    latestThought: getLatestThought(book.entries),
   };
 }
 
@@ -56,8 +64,11 @@ export async function GET() {
     where: { userId: access.userId },
     orderBy: { updatedAt: "desc" },
     include: {
-      entries: { select: { date: true, currentPage: true } },
+      entries: {
+        select: { date: true, currentPage: true, thoughts: true, summary: true },
+      },
       tags: { orderBy: { key: "asc" }, select: { key: true, name: true } },
+      _count: { select: { readingDays: true } },
     },
   });
 

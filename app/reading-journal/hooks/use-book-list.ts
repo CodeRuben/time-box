@@ -139,15 +139,6 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
     [books, selectedTagKeys]
   );
 
-  const booksByStatus = useMemo(
-    () => ({
-      reading: filteredBooks.filter((book) => book.status === "reading"),
-      finished: filteredBooks.filter((book) => book.status === "finished"),
-      abandoned: filteredBooks.filter((book) => book.status === "abandoned"),
-    }),
-    [filteredBooks]
-  );
-
   const toggleTagFilter = useCallback((key: string) => {
     setSelectedTagKeys((current) =>
       current.includes(key)
@@ -248,7 +239,6 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
     isLoading,
     books,
     filteredBooks,
-    booksByStatus,
     availableTags,
     selectedTagKeys,
     toggleTagFilter,

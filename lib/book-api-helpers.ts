@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import type { Prisma } from "../generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getCurrentPage, MAX_RATING } from "@/lib/reading-progress";
+import {
+  getCurrentPage,
+  getLatestThought,
+  MAX_RATING,
+} from "@/lib/reading-progress";
 import type {
   BookDetailView,
   BookEntry,
@@ -330,6 +334,8 @@ export function formatBookDetail(book: BookDetailRow | OwnedBookDetail): BookDet
     startedOn: book.startedOn,
     finishedOn: book.finishedOn,
     currentPage: getCurrentPage(book.entries),
+    readingDaysCount: book.readingDays.length,
+    latestThought: getLatestThought(book.entries),
     entries,
     readingDays: book.readingDays.map((day) => day.date),
     tags: book.tags.map((tag) => ({ key: tag.key, name: tag.name })),

@@ -1,0 +1,190 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Star, Tag, TrendingUp } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  getBookTagStats,
+  getMonthlyFinishedPages,
+  getRatingDistribution,
+  getUndatedFinishedPages,
+} from "@/lib/book-year-recap";
+import type { BookSummaryView } from "@/lib/reading-journal-types";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface ReadingInsightsStackProps {
+  books: BookSummaryView[];
+  year: number;
+  selectedTagKeys: string[];
+  onToggleTag: (key: string) => void;
+}
+
+export function ReadingInsightsStack({
+  books,
+  year,
+  selectedTagKeys,
+  onToggleTag,
+}: ReadingInsightsStackProps) {
+  const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
+
+  const monthly = useMemo(
+    () => getMonthlyFinishedPages(books, year),
+    [books, year]
+  );
+  const ratings = useMemo(() => getRatingDistribution(books), [books]);
+  const tagStats = useMemo(() => getBookTagStats(books), [books]);
+  const undatedFinishedPages = useMemo(
+    () => getUndatedFinishedPages(books),
+    [books]
+  );
+
+  const maxMonthlyPages = Math.max(1, ...monthly.map((month) => month.pages));
+  const maxRatingCount = Math.max(1, ...ratings.map((bucket) => bucket.count));
+  const activeMonth = hoveredMonth !== null ? monthly[hoveredMonth] : null;
+  const visibleTags = useMemo(() => {
+    const top = tagStats.slice(0, 6);
+    const selectedMissing = tagStats.filter(
+      (tag) =>
+        selectedTagKeys.includes(tag.key) &&
+        !top.some((visible) => visible.key === tag.key)
+    );
+    return [...top, ...selectedMissing];
+  }, [selectedTagKeys, tagStats]);
+
+  return (
+    <div className="space-y-6 lg:col-span-4">
+      <Card className="gap-0 py-0">
+        <CardHeader className="flex flex-row items-center justify-between px-5 pt-4 pb-2.5">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="size-4 text-primary" aria-hidden />
+            <CardTitle className="text-sm font-semibold">
+              Pages finished
+            </CardTitle>
+          </div>
+          <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+            {activeMonth
+              ? `${activeMonth.label}: ${activeMonth.pages.toLocaleString()}p`
+              : year}
+          </span>
+        </CardHeader>
+        <CardContent className="px-5 pb-4">
+          <div className="flex h-24 items-end gap-1.5">
+            {monthly.map((month, index) => (
+              <button
+                key={month.label}
+                type="button"
+                onMouseEnter={() => setHoveredMonth(index)}
+                onMouseLeave={() => setHoveredMonth(null)}
+                onFocus={() => setHoveredMonth(index)}
+                onBlur={() => setHoveredMonth(null)}
+                aria-label={`${month.label}: ${month.pages.toLocaleString()} pages from books finished`}
+                className="group flex h-full flex-1 cursor-pointer flex-col items-center justify-end gap-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div
+                  className={cn(
+                    "w-full rounded-t-[3px] transition-colors",
+                    month.pages === 0
+                      ? "bg-muted"
+                      : hoveredMonth === index
+                        ? "bg-primary"
+                        : "bg-primary/65 group-hover:bg-primary"
+                  )}
+                  style={{
+                    height:
+                      month.pages === 0
+                        ? "4px"
+                        : `${Math.max(10, Math.round((month.pages / maxMonthlyPages) * 100))}%`,
+                  }}
+                />
+                <span className="font-mono text-[9px] text-muted-foreground">
+                  {month.label[0]}
+                </span>
+              </button>
+            ))}
+          </div>
+          {undatedFinishedPages > 0 && (
+            <p className="mt-2 font-mono text-[10px] text-muted-foreground">
+              {undatedFinishedPages.toLocaleString()}p from finished books
+              without a finish date
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="gap-0 py-0">
+        <CardHeader className="flex flex-row items-center justify-between px-5 pt-4 pb-3">
+          <div className="flex items-center gap-2">
+            <Star
+              className="size-4 fill-amber-500 text-amber-500 dark:fill-amber-400 dark:text-amber-400"
+              aria-hidden
+            />
+            <CardTitle className="text-sm font-semibold">Ratings</CardTitle>
+          </div>
+          <span className="font-mono text-[10px] text-muted-foreground">
+            all books
+          </span>
+        </CardHeader>
+        <CardContent className="space-y-2 px-5 pb-4">
+          {ratings.map((bucket) => (
+            <div
+              key={bucket.label}
+              className="flex items-center gap-2 font-mono text-[11px]"
+            >
+              <span className="w-20 text-muted-foreground">{bucket.label}</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-amber-500 dark:bg-amber-400"
+                  style={{
+                    width: `${Math.round((bucket.count / maxRatingCount) * 100)}%`,
+                  }}
+                />
+              </div>
+              <span className="w-4 text-right tabular-nums text-foreground">
+                {bucket.count}
+              </span>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+      {tagStats.length > 0 && (
+        <Card className="gap-0 py-0">
+          <CardHeader className="flex flex-row items-center justify-between px-5 pt-4 pb-3">
+            <div className="flex items-center gap-2">
+              <Tag className="size-4 text-primary" aria-hidden />
+              <CardTitle className="text-sm font-semibold">Tags</CardTitle>
+            </div>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              click to filter
+            </span>
+          </CardHeader>
+          <CardContent className="space-y-1.5 px-5 pb-4">
+            {visibleTags.map((tag) => {
+              const active = selectedTagKeys.includes(tag.key);
+              return (
+                <button
+                  key={tag.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onToggleTag(tag.key)}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 font-mono text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "bg-primary/12 text-primary ring-1 ring-primary/30"
+                      : "hover:bg-muted/60"
+                  )}
+                >
+                  <span className="font-medium">#{tag.name}</span>
+                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                    {tag.count} bk ·{" "}
+                    {tag.avgRating !== null ? `${tag.avgRating.toFixed(1)}★` : "—"}
+                  </span>
+                </button>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

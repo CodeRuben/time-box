@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatRating,
   getCurrentPage,
+  getLatestThought,
   getPagesReadByDate,
   getProgressPercent,
 } from "../reading-progress";
@@ -39,6 +40,26 @@ describe("getCurrentPage", () => {
       { date: "2026-07-02", currentPage: 30 },
     ];
     expect(getCurrentPage(entries)).toBe(30);
+  });
+});
+
+describe("getLatestThought", () => {
+  it("returns null when no entry has reflection text", () => {
+    expect(
+      getLatestThought([
+        { date: "2026-07-01", thoughts: "  ", summary: "" },
+      ])
+    ).toBeNull();
+  });
+
+  it("prefers thoughts on the latest dated entry that has text", () => {
+    expect(
+      getLatestThought([
+        { date: "2026-07-01", thoughts: "Early note", summary: "" },
+        { date: "2026-07-03", thoughts: "", summary: "Later summary" },
+        { date: "2026-07-02", thoughts: "Middle thought", summary: "Ignored" },
+      ])
+    ).toBe("Later summary");
   });
 });
 

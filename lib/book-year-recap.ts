@@ -60,3 +60,129 @@ export function getBookYearRecap(
     currentlyReading: books.filter((book) => book.status === "reading").length,
   };
 }
+
+export interface MonthlyBookPages {
+  monthIndex: number;
+  label: string;
+  books: number;
+  pages: number;
+}
+
+const MONTH_LABELS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+export function getMonthlyFinishedPages(
+  books: BookSummaryView[],
+  year: number
+): MonthlyBookPages[] {
+  const buckets: MonthlyBookPages[] = MONTH_LABELS.map((label, monthIndex) => ({
+    monthIndex,
+    label,
+    books: 0,
+    pages: 0,
+  }));
+  const yearPrefix = `${year}-`;
+
+  for (const book of books) {
+    if (book.status !== "finished" || !book.finishedOn?.startsWith(yearPrefix)) {
+      continue;
+    }
+    const month = Number(book.finishedOn.slice(5, 7)) - 1;
+    if (month >= 0 && month < 12) {
+      buckets[month].books += 1;
+      buckets[month].pages += knownPageCount(book) ?? 0;
+    }
+  }
+
+  return buckets;
+}
+
+export interface RatingDistributionBucket {
+  label: string;
+  minQuarter: number;
+  maxQuarter: number;
+  count: number;
+}
+
+export function getRatingDistribution(
+  books: BookSummaryView[]
+): RatingDistributionBucket[] {
+  const buckets: RatingDistributionBucket[] = [
+    { label: "4.5–5★", minQuarter: 18, maxQuarter: 20, count: 0 },
+    { label: "4.0–4.25★", minQuarter: 16, maxQuarter: 17, count: 0 },
+    { label: "3.5–3.75★", minQuarter: 14, maxQuarter: 15, count: 0 },
+    { label: "< 3.5★", minQuarter: 1, maxQuarter: 13, count: 0 },
+  ];
+
+  for (const book of books) {
+    const rating = book.rating;
+    if (rating === null) continue;
+    const match = buckets.find(
+      (bucket) => rating >= bucket.minQuarter && rating <= bucket.maxQuarter
+    );
+    if (match) match.count += 1;
+  }
+
+  return buckets;
+}
+
+export interface BookTagStat {
+  key: string;
+  name: string;
+  count: number;
+  avgRating: number | null;
+}
+
+export function getBookTagStats(books: BookSummaryView[]): BookTagStat[] {
+  const byKey = new Map<
+    string,
+    { key: string; name: string; count: number; ratingSum: number; ratedCount: number }
+  >();
+
+  for (const book of books) {
+    for (const tag of book.tags) {
+      const entry = byKey.get(tag.key) ?? {
+        key: tag.key,
+        name: tag.name,
+        count: 0,
+        ratingSum: 0,
+        ratedCount: 0,
+      };
+      entry.count += 1;
+      if (book.rating !== null) {
+        entry.ratingSum += book.rating;
+        entry.ratedCount += 1;
+      }
+      byKey.set(tag.key, entry);
+    }
+  }
+
+  return [...byKey.values()]
+    .map((entry) => ({
+      key: entry.key,
+      name: entry.name,
+      count: entry.count,
+      avgRating:
+        entry.ratedCount > 0 ? entry.ratingSum / entry.ratedCount / 4 : null,
+    }))
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+}
+
+export function getUndatedFinishedPages(books: BookSummaryView[]): number {
+  return books.reduce((total, book) => {
+    if (book.status !== "finished" || book.finishedOn !== null) return total;
+    return total + (knownPageCount(book) ?? 0);
+  }, 0);
+}

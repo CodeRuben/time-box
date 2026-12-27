@@ -28,6 +28,8 @@ export interface BookSummaryView {
   startedOn: string | null;
   finishedOn: string | null;
   tags: BookTag[];
+  readingDaysCount: number;
+  latestThought: string | null;
 }
 
 export interface BookDetailView extends BookSummaryView {

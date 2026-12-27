@@ -9,63 +9,14 @@ import {
   BOOK_STATUS_OPTIONS,
   type BookSummaryView,
 } from "@/lib/reading-journal-types";
-import type { BookSortColumn } from "@/lib/book-table-sort";
 import { BookCoverImage } from "./book-cover-image";
 import { isPlainLeftClick } from "@/lib/view-transition";
 import { useBookTransition } from "./book-transition-context";
-
-export const SORT_COLUMNS: {
-  value: BookSortColumn;
-  label: string;
-  align?: "left" | "right";
-}[] = [
-  { value: "title", label: "Book" },
-  { value: "author", label: "Author" },
-  { value: "progress", label: "Progress" },
-  { value: "rating", label: "Rating" },
-  { value: "tags", label: "Tags" },
-  { value: "startedOn", label: "Started", align: "right" },
-  { value: "finishedOn", label: "Finished", align: "right" },
-];
-
-export const BOOK_ROW_INTERACTION_CLASS =
-  "cursor-pointer transition-colors duration-150 ease-out [@media(hover:hover)_and_(pointer:fine)]:hover:bg-muted/50 focus-within:bg-muted/50 motion-reduce:transition-none";
-
-export function visibleSortColumns(showFinishedOn: boolean) {
-  return SORT_COLUMNS.filter(
-    (column) => column.value !== "finishedOn" || showFinishedOn
-  );
-}
-
-export function isBookSortColumn(value: string): value is BookSortColumn {
-  return SORT_COLUMNS.some((column) => column.value === value);
-}
 
 export function getStatusLabel(status: BookSummaryView["status"]): string {
   return (
     BOOK_STATUS_OPTIONS.find((option) => option.value === status)?.label ??
     status
-  );
-}
-
-function formatPagePosition(book: BookSummaryView): string | null {
-  if (book.currentPage !== null && book.totalPages) {
-    return `${book.currentPage} / ${book.totalPages}`;
-  }
-  if (book.currentPage !== null) {
-    return `p. ${book.currentPage}`;
-  }
-  return null;
-}
-
-export function getProgressDetail(book: BookSummaryView): string {
-  return formatPagePosition(book) ?? getStatusLabel(book.status);
-}
-
-export function getPageCountLabel(book: BookSummaryView): string | null {
-  return (
-    formatPagePosition(book) ??
-    (book.totalPages ? `${book.totalPages} p.` : null)
   );
 }
 
@@ -88,10 +39,12 @@ export function BookCoverThumb({
   book,
   className,
   coverRef,
+  sizes = "40px",
 }: {
   book: BookSummaryView;
   className?: string;
   coverRef?: Ref<HTMLSpanElement>;
+  sizes?: string;
 }) {
   return (
     <span
@@ -105,7 +58,7 @@ export function BookCoverThumb({
       )}
     >
       {book.coverUrl ? (
-        <BookCoverImage src={book.coverUrl} alt="" sizes="40px" />
+        <BookCoverImage src={book.coverUrl} alt="" sizes={sizes} />
       ) : (
         <span className="flex h-full w-full items-center justify-center">
           <BookOpen className="size-3 text-muted-foreground/70" />
@@ -167,26 +120,6 @@ export function RatingBadge({
   );
 }
 
-export function ReadingProgressBar({
-  percent,
-  className,
-}: {
-  percent: number;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn("h-1 overflow-hidden rounded-full bg-muted", className)}
-      aria-hidden
-    >
-      <div
-        className="h-full rounded-full bg-sky-500 dark:bg-sky-400"
-        style={{ width: `${percent}%` }}
-      />
-    </div>
-  );
-}
-
 export function TagsButton({
   book,
   onOpenTags,
@@ -208,7 +141,7 @@ export function TagsButton({
           ? "flex w-full min-w-0 max-w-48 flex-wrap gap-1.5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground"
           : "inline-flex rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted"
       )}
-      aria-label={labeled ? undefined : countLabel}
+      aria-label={`Edit tags for ${book.title}${labeled ? "" : `, ${countLabel}`}`}
       onClick={(event) => {
         event.stopPropagation();
         onOpenTags(book);

@@ -7,62 +7,13 @@ import { LoadingScreen } from "@/components/ui/loading-screen";
 import { FeatureGate } from "../components/feature-gate";
 import { AddBookDialog } from "./components/add-book-dialog";
 import { BookTagFilter } from "./components/book-tag-filter";
-import { BookStatusSection } from "./components/book-status-section";
 import { useBookTransition } from "./components/book-transition-context";
+import { CurrentlyReadingHero } from "./components/currently-reading-hero";
 import { ManageBookTagsDialog } from "./components/manage-book-tags-dialog";
+import { ReadingHistoryCard } from "./components/reading-history-card";
+import { ReadingInsightsStack } from "./components/reading-insights-stack";
 import { YearRecap } from "./components/year-recap";
 import { useBookList } from "./hooks/use-book-list";
-import type { BookSummaryView } from "@/lib/reading-journal-types";
-
-function BookLogLists({
-  filteredBooks,
-  booksByStatus,
-  clearTagFilters,
-  onOpenTags,
-}: {
-  filteredBooks: BookSummaryView[];
-  booksByStatus: ReturnType<typeof useBookList>["booksByStatus"];
-  clearTagFilters: () => void;
-  onOpenTags: (book: BookSummaryView) => void;
-}) {
-  if (filteredBooks.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border bg-card py-16 text-center">
-        <p className="text-muted-foreground">
-          No books match the selected tags.
-        </p>
-        <Button variant="outline" onClick={clearTagFilters}>
-          Clear filters
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <BookStatusSection
-        title="Reading"
-        status="reading"
-        books={booksByStatus.reading}
-        paginated={false}
-        onOpenTags={onOpenTags}
-      />
-      <BookStatusSection
-        title="Finished"
-        status="finished"
-        books={booksByStatus.finished}
-        showFinishedOn
-        onOpenTags={onOpenTags}
-      />
-      <BookStatusSection
-        title="Abandoned"
-        status="abandoned"
-        books={booksByStatus.abandoned}
-        onOpenTags={onOpenTags}
-      />
-    </div>
-  );
-}
 
 function ReadingJournalContent() {
   const { cacheBookList, getCachedBookList, completeTransitionForRoute } =
@@ -71,7 +22,6 @@ function ReadingJournalContent() {
     isLoading,
     books,
     filteredBooks,
-    booksByStatus,
     availableTags,
     selectedTagKeys,
     toggleTagFilter,
@@ -86,6 +36,9 @@ function ReadingJournalContent() {
   } = useBookList(getCachedBookList());
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
   const editingBook = books.find((book) => book.id === editingBookId) ?? null;
+  const currentYear = new Date().getFullYear();
+  const readingBooks = books.filter((book) => book.status === "reading");
+  const historyBooks = filteredBooks.filter((book) => book.status !== "reading");
 
   useEffect(() => {
     if (!isLoading) {
@@ -139,15 +92,30 @@ function ReadingJournalContent() {
             </Button>
           </div>
         ) : (
-          <>
-            <YearRecap books={books} year={new Date().getFullYear()} />
-            <BookLogLists
-              filteredBooks={filteredBooks}
-              booksByStatus={booksByStatus}
-              clearTagFilters={clearTagFilters}
-              onOpenTags={(book) => setEditingBookId(book.id)}
-            />
-          </>
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <CurrentlyReadingHero
+                books={readingBooks}
+                onAddBook={() => setAddDialogOpen(true)}
+              />
+              <YearRecap books={books} year={currentYear} />
+            </div>
+
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+              <ReadingInsightsStack
+                books={books}
+                year={currentYear}
+                selectedTagKeys={selectedTagKeys}
+                onToggleTag={toggleTagFilter}
+              />
+              <ReadingHistoryCard
+                books={historyBooks}
+                onOpenTags={(book) => setEditingBookId(book.id)}
+                hasActiveTagFilter={selectedTagKeys.length > 0}
+                onClearTagFilters={clearTagFilters}
+              />
+            </div>
+          </div>
         )}
       </div>
 

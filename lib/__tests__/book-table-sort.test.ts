@@ -15,6 +15,8 @@ function createBook(
     startedOn: null,
     finishedOn: null,
     tags: [],
+    readingDaysCount: 0,
+    latestThought: null,
     ...overrides,
   };
 }

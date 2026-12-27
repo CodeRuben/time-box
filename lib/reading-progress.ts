@@ -3,6 +3,12 @@ interface DatedPage {
   currentPage: number | null;
 }
 
+interface DatedThought {
+  date: string;
+  thoughts: string;
+  summary: string;
+}
+
 /**
  * Current Page is derived from the latest-dated Entry, not stored directly —
  * this lets the user move backwards between entries without special-casing.
@@ -18,6 +24,23 @@ export function getCurrentPage(entries: DatedPage[]): number | null {
   }
 
   return latest?.currentPage ?? null;
+}
+
+/** Latest non-empty reflection, preferring thoughts over summary. */
+export function getLatestThought(entries: DatedThought[]): string | null {
+  let latestDate: string | null = null;
+  let latestThought: string | null = null;
+
+  for (const entry of entries) {
+    const thought = entry.thoughts.trim() || entry.summary.trim();
+    if (!thought) continue;
+    if (latestDate === null || entry.date > latestDate) {
+      latestDate = entry.date;
+      latestThought = thought;
+    }
+  }
+
+  return latestThought;
 }
 
 export function getProgressPercent(
