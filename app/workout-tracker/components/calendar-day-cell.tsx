@@ -45,18 +45,18 @@ function getCalendarDayTileClass({
   }
 
   if (isToday) {
-    return "workout-today-glow border-primary/50 bg-card text-foreground shadow-xs hover:border-primary/75";
+    return "workout-today-glow border-primary/50 bg-card text-foreground shadow-xs hover:border-primary/75 dark:border-primary/70";
   }
 
   if (outsideMonth) {
-    return "border-border/40 bg-muted/20 text-muted-foreground/55 hover:bg-muted/35";
+    return "border-border/40 bg-muted/20 text-muted-foreground/55 hover:bg-muted/35 dark:border-foreground/16";
   }
 
   if (hasWorkouts) {
-    return "border-border bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-foreground/25";
+    return "border-border bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-foreground/25 dark:border-foreground/24 dark:hover:border-foreground/34";
   }
 
-  return "border-border/65 bg-muted/25 text-foreground/85 hover:border-border hover:bg-accent/30";
+  return "border-border/65 bg-muted/25 text-foreground/85 hover:border-border hover:bg-accent/30 dark:border-foreground/20 dark:hover:border-foreground/30";
 }
 
 export const CalendarDayCell = memo(function CalendarDayCell({
@@ -85,7 +85,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
       aria-label={`Select ${format(day, "MMMM d, yyyy")}`}
       aria-pressed={isSelected}
       className={cn(
-        "group relative flex min-h-12 cursor-pointer flex-col justify-between rounded-xl border p-1.5 text-left sm:min-h-[108px] sm:p-2",
+        "relative flex min-h-12 cursor-pointer flex-col justify-between rounded-xl border p-1.5 text-left sm:min-h-[108px] sm:p-2",
         "transition-[background-color,border-color,transform,box-shadow] duration-150 ease-out active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100",
         getCalendarDayTileClass({
           outsideMonth,
@@ -127,7 +127,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
         </div>
       )}
 
-      {dayWorkouts.length > 0 ? (
+      {dayWorkouts.length > 0 && (
         <div className="mt-1.5 hidden space-y-1 sm:block">
           {visibleWorkouts.map((workout) => (
             <div
@@ -152,10 +152,6 @@ export const CalendarDayCell = memo(function CalendarDayCell({
             </div>
           )}
         </div>
-      ) : (
-        <span className="hidden text-[10px] text-muted-foreground/0 transition-colors duration-150 group-hover:text-muted-foreground/55 sm:inline">
-          Rest day
-        </span>
       )}
     </button>
   );
