@@ -251,7 +251,7 @@
   --rail-active: oklch(0.685 0.169 237.323 / 30%);
   --rail-active-foreground: oklch(0.901 0.058 230.902);
   --rail-hover: oklch(0.685 0.169 237.323 / 15%);
-  --journal-hero-bg: oklch(0.315 0.058 245);
+  --journal-hero-bg: #14334c94;
   --journal-hero-border: oklch(0.45 0.075 244);
   --journal-hero-quote-bg: oklch(0.22 0.04 248 / 70%);
   --journal-hero-inset: oklch(0.24 0.045 246 / 60%);
