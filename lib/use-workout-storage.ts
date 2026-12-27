@@ -7,7 +7,12 @@ import type { AutosaveStatus } from "@/lib/autosave-status";
 import { AUTOSAVE_DEBOUNCE_MS } from "@/lib/autosave-debounce";
 import { createSaveQueue } from "@/lib/save-queue";
 import {
+  EMPTY_CALENDAR_DAY_SUMMARY,
   hydrateWorkoutDayData,
+  normalizeCalendarDaySummaries,
+  summarizeWorkoutDayData,
+  type CalendarDaySummary,
+  type CalendarWorkoutPreview,
   type Workout,
   type WorkoutDayData,
   type WorkoutDotType,
@@ -17,6 +22,8 @@ import {
 } from "@/lib/workout-day-data";
 
 export type {
+  CalendarDaySummary,
+  CalendarWorkoutPreview,
   Workout,
   WorkoutDayData,
   WorkoutDotType,
@@ -223,42 +230,25 @@ async function clearWorkoutDayDataFromAccount(date: Date): Promise<void> {
   }
 }
 
-function buildLocalSummary(dates: Date[]): Record<string, WorkoutDotType[]> {
-  return Object.fromEntries(
-    dates.map((targetDate) => [
-      formatWorkoutDateKey(targetDate),
-      loadWorkoutTypesForDate(targetDate),
-    ])
-  );
-}
+function buildLocalSummary(
+  dates: Date[],
+): Record<string, CalendarDaySummary> {
+  const days: Record<string, CalendarDaySummary> = {};
 
-function normalizeWorkoutSummary(
-  raw: unknown
-): Record<string, WorkoutDotType[]> {
-  if (!raw || typeof raw !== "object") {
-    return {};
+  for (const targetDate of dates) {
+    const loaded = loadWorkoutDayData(targetDate);
+    days[formatWorkoutDateKey(targetDate)] =
+      !loaded || loaded.workouts.length === 0
+        ? EMPTY_CALENDAR_DAY_SUMMARY
+        : summarizeWorkoutDayData(loaded);
   }
 
-  const parsed = raw as Record<string, unknown>;
-
-  return Object.fromEntries(
-    Object.entries(parsed).map(([dateKey, value]) => [
-      dateKey,
-      Array.isArray(value)
-        ? value.filter(
-            (type): type is WorkoutDotType =>
-              type === "resistance" ||
-              type === "cardio" ||
-              type === "hybrid",
-          )
-        : [],
-    ])
-  );
+  return days;
 }
 
 async function loadWorkoutSummaryFromAccount(
   dates: Date[]
-): Promise<Record<string, WorkoutDotType[]>> {
+): Promise<Record<string, CalendarDaySummary>> {
   if (dates.length === 0) {
     return {};
   }
@@ -278,10 +268,10 @@ async function loadWorkoutSummaryFromAccount(
   }
 
   const payload = (await response.json()) as {
-    summary?: unknown;
+    days?: unknown;
   };
 
-  return normalizeWorkoutSummary(payload.summary);
+  return normalizeCalendarDaySummaries(payload.days);
 }
 
 function flushWorkoutDayToStorage(
@@ -321,9 +311,9 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
   const persistIdRef = useRef(0);
   const dataVersionRef = useRef(0);
   const hasPersistableDataRef = useRef(false);
-  const [summaryMap, setSummaryMap] = useState<Record<string, WorkoutDotType[]>>(
-    {}
-  );
+  const [daySummaryMap, setDaySummaryMap] = useState<
+    Record<string, CalendarDaySummary>
+  >({});
   const summaryDatesKey = useMemo(
     () => summaryDates.map(formatWorkoutDateKey).join("|"),
     [summaryDates]
@@ -354,10 +344,24 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
   const updateSummaryEntry = useCallback(
     (targetDate: Date, nextData: WorkoutDayData) => {
-      setSummaryMap((previous) => ({
+      setDaySummaryMap((previous) => ({
         ...previous,
-        [formatWorkoutDateKey(targetDate)]: extractWorkoutTypes(nextData),
+        [formatWorkoutDateKey(targetDate)]: summarizeWorkoutDayData(nextData),
       }));
+    },
+    []
+  );
+
+  const applyLoadedDaySummaries = useCallback(
+    (days: Record<string, CalendarDaySummary>) => {
+      setDaySummaryMap(() => {
+        const next = { ...days };
+        if (hasPersistableDataRef.current && currentDateRef.current) {
+          next[formatWorkoutDateKey(currentDateRef.current)] =
+            summarizeWorkoutDayData(dataRef.current);
+        }
+        return next;
+      });
     },
     []
   );
@@ -539,19 +543,41 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
 
     const loadSummary = async () => {
       try {
+        if (
+          storageMode === "local" &&
+          saveTimeoutRef.current &&
+          currentDateRef.current &&
+          hasPersistableDataRef.current
+        ) {
+          clearTimeout(saveTimeoutRef.current);
+          saveTimeoutRef.current = null;
+          saveWorkoutDayData(currentDateRef.current, dataRef.current);
+        }
+
+        if (storageMode === "account") {
+          const pendingWrites = summaryDates
+            .map((summaryDate) =>
+              workoutSaveQueue.waitForWrites(workoutWriteKey(summaryDate)),
+            )
+            .filter((pending): pending is Promise<void> => Boolean(pending));
+          if (pendingWrites.length > 0) {
+            await Promise.all(pendingWrites);
+          }
+        }
+
         const nextSummary =
           storageMode === "account"
             ? await loadWorkoutSummaryFromAccount(summaryDates)
             : buildLocalSummary(summaryDates);
 
         if (!isCancelled) {
-          setSummaryMap(nextSummary);
+          applyLoadedDaySummaries(nextSummary);
         }
       } catch (error) {
         console.error("Failed to load workout summary:", error);
 
         if (!isCancelled) {
-          setSummaryMap(buildLocalSummary(summaryDates));
+          applyLoadedDaySummaries(buildLocalSummary(summaryDates));
         }
       }
     };
@@ -561,7 +587,7 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
     return () => {
       isCancelled = true;
     };
-  }, [storageMode, summaryDates, summaryDatesKey]);
+  }, [storageMode, summaryDates, summaryDatesKey, applyLoadedDaySummaries]);
 
   const addWorkout = useCallback(
     (newWorkout: NewWorkoutInput) => {
@@ -702,10 +728,11 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
     clearSavedReset,
   ]);
 
-  const getWorkoutTypesForDate = useCallback(
-    (targetDate: Date): WorkoutDotType[] =>
-      summaryMap[formatWorkoutDateKey(targetDate)] ?? [],
-    [summaryMap]
+  const getDaySummaryForDate = useCallback(
+    (targetDate: Date): CalendarDaySummary =>
+      daySummaryMap[formatWorkoutDateKey(targetDate)] ??
+      EMPTY_CALENDAR_DAY_SUMMARY,
+    [daySummaryMap]
   );
 
   useEffect(() => {
@@ -737,6 +764,6 @@ export function useWorkoutStorage(date: Date, summaryDates: Date[] = []) {
     updateWorkout,
     deleteWorkout,
     clearWorkouts,
-    getWorkoutTypesForDate,
+    getDaySummaryForDate,
   };
 }

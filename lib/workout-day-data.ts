@@ -30,6 +30,111 @@ export interface WorkoutDayData {
   lastSaved?: string;
 }
 
+export interface CalendarWorkoutPreview {
+  id: string;
+  name: string;
+  type: WorkoutType;
+}
+
+export interface CalendarDaySummary {
+  workouts: CalendarWorkoutPreview[];
+  hasError: boolean;
+}
+
+export const EMPTY_CALENDAR_DAY_SUMMARY: CalendarDaySummary = {
+  workouts: [],
+  hasError: false,
+};
+
+export function summarizeWorkoutDayData(
+  data: WorkoutDayData,
+): CalendarDaySummary {
+  let hasError = false;
+
+  for (const workout of data.workouts) {
+    for (const subtask of workout.subtasks) {
+      if (subtask.status === "error") {
+        hasError = true;
+      }
+    }
+  }
+
+  return {
+    workouts: data.workouts.map((workout) => ({
+      id: workout.id,
+      name: workout.name.trim() || "Untitled workout",
+      type: workout.type,
+    })),
+    hasError,
+  };
+}
+
+export function getWorkoutDotTypesFromSummary(
+  summary: CalendarDaySummary,
+): WorkoutDotType[] {
+  return summary.workouts
+    .map((workout) => workout.type)
+    .filter((type): type is WorkoutDotType => type !== "unknown");
+}
+
+function normalizeCalendarWorkoutPreview(
+  value: unknown,
+): CalendarWorkoutPreview | null {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const workout = value as Partial<CalendarWorkoutPreview>;
+  if (
+    typeof workout.id !== "string" ||
+    typeof workout.name !== "string" ||
+    !isWorkoutType(workout.type)
+  ) {
+    return null;
+  }
+
+  return {
+    id: workout.id,
+    name: workout.name,
+    type: workout.type,
+  };
+}
+
+export function normalizeCalendarDaySummary(
+  value: unknown,
+): CalendarDaySummary {
+  if (!value || typeof value !== "object") {
+    return EMPTY_CALENDAR_DAY_SUMMARY;
+  }
+
+  const entry = value as Partial<CalendarDaySummary>;
+  const workouts = Array.isArray(entry.workouts)
+    ? entry.workouts
+        .map(normalizeCalendarWorkoutPreview)
+        .filter((workout): workout is CalendarWorkoutPreview => workout !== null)
+    : [];
+
+  return {
+    workouts,
+    hasError: Boolean(entry.hasError),
+  };
+}
+
+export function normalizeCalendarDaySummaries(
+  raw: unknown,
+): Record<string, CalendarDaySummary> {
+  if (!raw || typeof raw !== "object") {
+    return {};
+  }
+
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).map(([dateKey, value]) => [
+      dateKey,
+      normalizeCalendarDaySummary(value),
+    ]),
+  );
+}
+
 export function isWorkoutSubtaskStatus(
   value: unknown,
 ): value is WorkoutSubtaskStatus {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { isSameDay } from "date-fns";
 import { ChartColumn, Download } from "lucide-react";
 import { ClearWorkoutsDialog } from "./components/clear-workouts-dialog";
 import { ExportWorkoutsDialog } from "./components/export-workouts-dialog";
@@ -23,7 +24,7 @@ function WorkoutTrackerPageContent() {
     calendarMonth,
     data,
     autosaveStatus,
-    getWorkoutTypesForDate,
+    getDaySummaryForDate,
     isAddWorkoutPopoverOpen,
     isClearDialogOpen,
     isLoading,
@@ -33,6 +34,9 @@ function WorkoutTrackerPageContent() {
     today,
     goToNextMonth,
     goToPreviousMonth,
+    goToToday,
+    handleChangeMonthIndex,
+    handleChangeYear,
     handleAddSubtask,
     handleAddWorkout,
     handleAddWorkoutPopoverOpenChange,
@@ -105,7 +109,7 @@ function WorkoutTrackerPageContent() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:gap-8 xl:grid-cols-[2fr_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
           <WorkoutCalendar
             calendarDays={calendarDays}
             calendarMonth={calendarMonth}
@@ -114,12 +118,16 @@ function WorkoutTrackerPageContent() {
             onSelectDate={handleSelectDate}
             onPreviousMonth={goToPreviousMonth}
             onNextMonth={goToNextMonth}
-            getWorkoutTypesForDate={getWorkoutTypesForDate}
+            onGoToToday={goToToday}
+            onChangeMonth={handleChangeMonthIndex}
+            onChangeYear={handleChangeYear}
+            getDaySummaryForDate={getDaySummaryForDate}
           />
 
           <SelectedDayCard
             isAddWorkoutPopoverOpen={isAddWorkoutPopoverOpen}
             isLoading={isLoading}
+            isSelectedToday={isSameDay(selectedDate, today)}
             selectedDateLabel={selectedDateLabel}
             workouts={data.workouts}
             onOpenClearDialog={() => setIsClearDialogOpen(true)}

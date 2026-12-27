@@ -12,6 +12,7 @@ import { WorkoutItem } from "./workout-item";
 interface SelectedDayCardProps {
   isAddWorkoutPopoverOpen: boolean;
   isLoading: boolean;
+  isSelectedToday: boolean;
   selectedDateLabel: string;
   workouts: Workout[];
   onOpenClearDialog: () => void;
@@ -40,6 +41,7 @@ interface SelectedDayCardProps {
 export function SelectedDayCard({
   isAddWorkoutPopoverOpen,
   isLoading,
+  isSelectedToday,
   selectedDateLabel,
   workouts,
   onOpenClearDialog,
@@ -63,70 +65,86 @@ export function SelectedDayCard({
   const hasWorkouts = workouts.length > 0;
 
   return (
-    <Card className="h-fit pb-0 gap-3">
-      <CardHeader className="border-b pb-4">
+    <Card className="h-fit gap-0 overflow-hidden rounded-2xl py-0 shadow-sm">
+      <CardHeader className="border-b border-border px-4 py-4 !pb-4 sm:px-5">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-2">
-            <CardTitle className="text-xl">Selected Day</CardTitle>
-            <p className="text-muted-foreground text-sm">{selectedDateLabel}</p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <CardTitle className="truncate text-base font-semibold sm:text-lg">
+                {selectedDateLabel}
+              </CardTitle>
+              {isSelectedToday && (
+                <span className="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                  Today
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {isLoading
+                ? "Loading workouts..."
+                : hasWorkouts
+                  ? `${workouts.length} ${workouts.length === 1 ? "session" : "sessions"} logged`
+                  : "Rest day — no workouts logged"}
+            </p>
           </div>
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
             onClick={onOpenClearDialog}
-            disabled={!hasWorkouts}
+            disabled={isLoading || !hasWorkouts}
             aria-label="Clear workouts for selected date"
+            className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
           >
             <Eraser className="h-4 w-4" />
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="space-y-5 py-3">
+      <CardContent className="space-y-4 p-4 sm:p-5">
         {isLoading ? (
-          <div className="text-muted-foreground text-sm">
+          <div className="text-sm text-muted-foreground">
             Loading workouts...
           </div>
         ) : (
           <>
             {!hasWorkouts && (
-              <div className="text-muted-foreground rounded-lg border border-dashed px-4 py-8 text-center text-sm">
-                No workouts logged yet. Add your first workout below.
+              <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
+                <p className="text-sm font-medium text-foreground/80">
+                  Nothing scheduled
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Add a workout below to start tracking this day.
+                </p>
               </div>
             )}
 
             {hasWorkouts && (
-              <div className="space-y-4">
-                <h3 className="text-sm font-semibold uppercase tracking-wide">
-                  Workout Details
-                </h3>
-                <ul className="space-y-2">
-                  {workouts.map((workout) => (
-                    <WorkoutItem
-                      key={workout.id}
-                      workout={workout}
-                      isExpanded={isWorkoutExpanded(workout.id)}
-                      onToggleExpanded={() =>
-                        onToggleWorkoutExpanded(workout.id)
-                      }
-                      onCycleWorkoutType={() => onCycleWorkoutType(workout)}
-                      onDeleteWorkout={() => onDeleteWorkout(workout)}
-                      onWorkoutNameChange={(name) =>
-                        onWorkoutNameChange(workout, name)
-                      }
-                      onToggleSubtask={(subtaskId) =>
-                        onToggleSubtask(workout, subtaskId)
-                      }
-                      onSubtaskNameChange={(subtaskId, name) =>
-                        onSubtaskNameChange(workout, subtaskId, name)
-                      }
-                      onDeleteSubtask={(subtaskId) =>
-                        onDeleteSubtask(workout, subtaskId)
-                      }
-                      onAddSubtask={() => onAddSubtask(workout)}
-                    />
-                  ))}
-                </ul>
-              </div>
+              <ul className="space-y-2.5">
+                {workouts.map((workout) => (
+                  <WorkoutItem
+                    key={workout.id}
+                    workout={workout}
+                    isExpanded={isWorkoutExpanded(workout.id)}
+                    onToggleExpanded={() =>
+                      onToggleWorkoutExpanded(workout.id)
+                    }
+                    onCycleWorkoutType={() => onCycleWorkoutType(workout)}
+                    onDeleteWorkout={() => onDeleteWorkout(workout)}
+                    onWorkoutNameChange={(name) =>
+                      onWorkoutNameChange(workout, name)
+                    }
+                    onToggleSubtask={(subtaskId) =>
+                      onToggleSubtask(workout, subtaskId)
+                    }
+                    onSubtaskNameChange={(subtaskId, name) =>
+                      onSubtaskNameChange(workout, subtaskId, name)
+                    }
+                    onDeleteSubtask={(subtaskId) =>
+                      onDeleteSubtask(workout, subtaskId)
+                    }
+                    onAddSubtask={() => onAddSubtask(workout)}
+                  />
+                ))}
+              </ul>
             )}
 
             <AddWorkoutPopover

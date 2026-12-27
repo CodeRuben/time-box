@@ -504,3 +504,22 @@
     animation: none;
   }
 }
+
+/* Workout calendar today tile glow — adapts to active theme's primary token */
+.workout-today-glow {
+  background-image: radial-gradient(
+    115% 85% at 50% 0%,
+    color-mix(in oklch, var(--primary) 34%, transparent) 0%,
+    color-mix(in oklch, var(--primary) 12%, transparent) 48%,
+    transparent 100%
+  );
+}
+
+.dark .workout-today-glow {
+  background-image: radial-gradient(
+    115% 85% at 50% 0%,
+    color-mix(in oklch, var(--primary) 42%, transparent) 0%,
+    color-mix(in oklch, var(--primary) 14%, transparent) 52%,
+    transparent 100%
+  );
+}

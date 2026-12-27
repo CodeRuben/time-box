@@ -8,6 +8,8 @@ import {
   endOfWeek,
   format,
   isSameMonth,
+  setMonth,
+  setYear,
   startOfMonth,
   startOfWeek,
   subMonths,
@@ -75,7 +77,7 @@ export function useWorkoutTrackerPage() {
     updateWorkout,
     deleteWorkout,
     clearWorkouts,
-    getWorkoutTypesForDate,
+    getDaySummaryForDate,
   } = useWorkoutStorage(selectedDate, calendarDays);
 
   const {
@@ -91,6 +93,19 @@ export function useWorkoutTrackerPage() {
 
   const goToNextMonth = () => {
     setCalendarMonth((prev) => addMonths(prev, 1));
+  };
+
+  const goToToday = () => {
+    setSelectedDate(today);
+    setCalendarMonth(startOfMonth(today));
+  };
+
+  const handleChangeMonthIndex = (monthIndex: number) => {
+    setCalendarMonth((prev) => setMonth(prev, monthIndex));
+  };
+
+  const handleChangeYear = (year: number) => {
+    setCalendarMonth((prev) => setYear(prev, year));
   };
 
   const handleSelectDate = (day: Date) => {
@@ -206,7 +221,7 @@ export function useWorkoutTrackerPage() {
     calendarMonth,
     data,
     autosaveStatus,
-    getWorkoutTypesForDate,
+    getDaySummaryForDate,
     isAddWorkoutPopoverOpen,
     isClearDialogOpen,
     isLoading,
@@ -236,5 +251,8 @@ export function useWorkoutTrackerPage() {
     toggleWorkoutExpanded,
     goToPreviousMonth,
     goToNextMonth,
+    goToToday,
+    handleChangeMonthIndex,
+    handleChangeYear,
   };
 }
