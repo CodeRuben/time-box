@@ -164,7 +164,7 @@ export function ReadingHistoryCard({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] =
-    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10);
+    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(15);
   const [pageBooks, setPageBooks] = useState(books);
 
   if (books !== pageBooks) {
