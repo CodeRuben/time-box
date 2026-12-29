@@ -18,8 +18,7 @@ import {
   RatingBadge,
   TagsButton,
   bookHref,
-  formatShortDate,
-  getStatusLabel,
+  formatCompactMonthYear,
 } from "./book-table-cells";
 
 type HistoryFilter = "finished" | "abandoned" | "all";
@@ -30,23 +29,23 @@ const PAGE_SIZE_OPTIONS = [5, 10, 15] as const;
 interface ReadingHistoryCardProps {
   books: BookSummaryView[];
   onOpenTags: (book: BookSummaryView) => void;
-  hasActiveTagFilter: boolean;
-  onClearTagFilters: () => void;
+  hasActiveListFilter: boolean;
+  onClearListFilters: () => void;
 }
 
 function historyEmptyMessage({
   hasHistoryBooks,
-  hasActiveTagFilter,
+  hasActiveListFilter,
   query,
   statusFilter,
 }: {
   hasHistoryBooks: boolean;
-  hasActiveTagFilter: boolean;
+  hasActiveListFilter: boolean;
   query: string;
   statusFilter: HistoryFilter;
 }): string {
-  if (!hasHistoryBooks && hasActiveTagFilter) {
-    return "No books match the selected tags.";
+  if (!hasHistoryBooks && hasActiveListFilter) {
+    return "No books match the selected filters.";
   }
   if (!hasHistoryBooks) {
     return "No finished or abandoned books yet.";
@@ -61,59 +60,93 @@ function historyEmptyMessage({
 
 function HistoryBookRow({
   book,
+  maxPages,
   showStatus,
   onOpenTags,
 }: {
   book: BookSummaryView;
+  maxPages: number;
   showStatus: boolean;
   onOpenTags: (book: BookSummaryView) => void;
 }) {
   const coverRef = useRef<HTMLSpanElement>(null);
   const href = bookHref(book.id);
+  const isAbandoned = book.status === "abandoned";
+  const pageWidth =
+    book.totalPages && maxPages > 0
+      ? Math.max(12, Math.round((book.totalPages / maxPages) * 100))
+      : 0;
 
   return (
-    <div className="group relative flex items-center justify-between gap-4 py-3 transition-colors hover:bg-muted/30">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="group relative flex items-center justify-between gap-3 py-2 transition-colors duration-150 ease-out hover:bg-muted/40">
+      <div className="flex min-w-0 items-center gap-2.5">
         <BookCoverThumb
           book={book}
           coverRef={coverRef}
-          className="h-10 w-[1.7rem] rounded-[2px] shadow-none"
+          className="h-8 w-[1.45rem] rounded-[2px] shadow-none"
         />
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
           <BookRowTitleLink
             book={book}
             href={href}
             coverRef={coverRef}
-            className="block truncate text-sm font-medium text-foreground group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4"
+            className={cn(
+              "block min-w-0 truncate text-[13px] font-medium group-hover:underline group-hover:decoration-foreground/30 group-hover:underline-offset-4",
+              isAbandoned ? "text-muted-foreground" : "text-foreground"
+            )}
           >
             {book.title}
           </BookRowTitleLink>
-          <div className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-            <span className="truncate">{book.author || "—"}</span>
-            {showStatus && (
-              <>
-                <span aria-hidden>·</span>
-                <span>{getStatusLabel(book.status)}</span>
-              </>
-            )}
-            {book.tags.length > 0 && <span aria-hidden>·</span>}
-            <TagsButton book={book} labeled onOpenTags={onOpenTags} />
-          </div>
+          <span className="truncate text-xs text-muted-foreground">
+            {book.author || "—"}
+          </span>
+          {showStatus && isAbandoned && (
+            <span
+              className="shrink-0 rounded bg-muted px-1 py-0.5 font-mono text-[9px] uppercase text-muted-foreground"
+              title="Did not finish"
+            >
+              <span aria-hidden>DNF</span>
+              <span className="sr-only">Did not finish</span>
+            </span>
+          )}
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-4">
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
-          {book.totalPages ? `${book.totalPages}p` : "—"}
-        </span>
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3.5">
+        <TagsButton book={book} compact onOpenTags={onOpenTags} />
+
+        <div
+          className="flex items-center gap-2"
+          title={
+            book.totalPages ? `${book.totalPages} pages` : "Page count unknown"
+          }
+        >
+          <div className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-muted sm:block">
+            {pageWidth > 0 && (
+              <div
+                className={cn(
+                  "h-full rounded-full transition-colors duration-150",
+                  isAbandoned
+                    ? "bg-muted-foreground/45"
+                    : "bg-primary/65 group-hover:bg-primary"
+                )}
+                style={{ width: `${pageWidth}%` }}
+              />
+            )}
+          </div>
+          <span className="w-9 text-right font-mono text-[10px] tabular-nums text-muted-foreground">
+            {book.totalPages ? `${book.totalPages}p` : "—"}
+          </span>
+        </div>
+
         <RatingBadge
           rating={book.rating}
           variant="compact"
-          showScale
-          className="font-mono"
+          className="w-11 justify-end font-mono"
         />
-        <span className="hidden w-20 text-right font-mono text-[11px] tabular-nums text-muted-foreground sm:inline">
-          {formatShortDate(book.finishedOn ?? book.startedOn)}
+
+        <span className="hidden w-13 text-right font-mono text-[10px] tabular-nums text-muted-foreground sm:inline">
+          {formatCompactMonthYear(book.finishedOn ?? book.startedOn)}
         </span>
       </div>
     </div>
@@ -123,8 +156,8 @@ function HistoryBookRow({
 export function ReadingHistoryCard({
   books,
   onOpenTags,
-  hasActiveTagFilter,
-  onClearTagFilters,
+  hasActiveListFilter,
+  onClearListFilters,
 }: ReadingHistoryCardProps) {
   const [statusFilter, setStatusFilter] = useState<HistoryFilter>("all");
   const [sortBy, setSortBy] = useState<SortKey>("recent");
@@ -165,6 +198,10 @@ export function ReadingHistoryCard({
   const pageCount = getPageCount(filteredBooks.length, pageSize);
   const currentPage = Math.min(page, pageCount);
   const pageItems = paginateItems(filteredBooks, currentPage, pageSize);
+  const maxPages = useMemo(
+    () => Math.max(0, ...filteredBooks.map((book) => book.totalPages ?? 0)),
+    [filteredBooks]
+  );
   const { first: firstVisible, last: lastVisible } = getVisibleBookRange(
     filteredBooks.length,
     currentPage,
@@ -172,7 +209,7 @@ export function ReadingHistoryCard({
   );
   const emptyMessage = historyEmptyMessage({
     hasHistoryBooks: books.length > 0,
-    hasActiveTagFilter,
+    hasActiveListFilter,
     query,
     statusFilter,
   });
@@ -251,11 +288,12 @@ export function ReadingHistoryCard({
       </CardHeader>
 
       <CardContent className="px-5 pb-5">
-        <div className="divide-y divide-border/60">
+        <div className="divide-y divide-border/50">
           {pageItems.map((book) => (
             <HistoryBookRow
               key={book.id}
               book={book}
+              maxPages={maxPages}
               showStatus={statusFilter === "all"}
               onOpenTags={onOpenTags}
             />
@@ -263,13 +301,13 @@ export function ReadingHistoryCard({
           {pageItems.length === 0 && (
             <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
               <p className="text-xs text-muted-foreground">{emptyMessage}</p>
-              {hasActiveTagFilter && (
+              {hasActiveListFilter && (
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={onClearTagFilters}
+                  onClick={onClearListFilters}
                 >
-                  Clear tag filters
+                  Clear filters
                 </Button>
               )}
             </div>

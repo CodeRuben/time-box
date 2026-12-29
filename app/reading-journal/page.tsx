@@ -26,6 +26,11 @@ function ReadingJournalContent() {
     selectedTagKeys,
     toggleTagFilter,
     clearTagFilters,
+    selectedAuthorKeys,
+    toggleAuthorFilter,
+    clearAuthorFilters,
+    hasActiveListFilter,
+    clearListFilters,
     addTag,
     removeTag,
     updatingTagBookId,
@@ -107,12 +112,15 @@ function ReadingJournalContent() {
                 year={currentYear}
                 selectedTagKeys={selectedTagKeys}
                 onToggleTag={toggleTagFilter}
+                selectedAuthorKeys={selectedAuthorKeys}
+                onToggleAuthor={toggleAuthorFilter}
+                onClearAuthors={clearAuthorFilters}
               />
               <ReadingHistoryCard
                 books={historyBooks}
                 onOpenTags={(book) => setEditingBookId(book.id)}
-                hasActiveTagFilter={selectedTagKeys.length > 0}
-                onClearTagFilters={clearTagFilters}
+                hasActiveListFilter={hasActiveListFilter}
+                onClearListFilters={clearListFilters}
               />
             </div>
           </div>

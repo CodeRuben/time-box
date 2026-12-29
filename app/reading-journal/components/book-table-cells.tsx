@@ -31,6 +31,16 @@ export function formatShortDate(value: string | null): string {
   });
 }
 
+export function formatCompactMonthYear(value: string | null): string {
+  if (!value) return "—";
+  const [year, month] = value.split("-").map(Number);
+  if (!year || !month || month < 1 || month > 12) return "—";
+  const shortMonth = new Date(year, month - 1, 1)
+    .toLocaleDateString("en-US", { month: "short" })
+    .toUpperCase();
+  return `${shortMonth} '${String(year).slice(-2)}`;
+}
+
 export function bookHref(bookId: string): string {
   return `/reading-journal/${bookId}`;
 }
@@ -80,7 +90,6 @@ export function RatingBadge({
   className?: string;
 }) {
   if (rating === null) {
-    if (variant === "compact" && !showScale) return null;
     return (
       <span
         className={cn(
@@ -88,6 +97,7 @@ export function RatingBadge({
           showScale && "text-muted-foreground/40",
           className
         )}
+        aria-label="Unrated"
       >
         —
       </span>
@@ -105,6 +115,7 @@ export function RatingBadge({
             : "gap-0.5 text-xs",
         className
       )}
+      aria-label={`${formatRating(rating)} out of 5 stars`}
     >
       <Star
         className={cn(
@@ -124,10 +135,12 @@ export function TagsButton({
   book,
   onOpenTags,
   labeled = false,
+  compact = false,
 }: {
   book: BookSummaryView;
   onOpenTags: (book: BookSummaryView) => void;
   labeled?: boolean;
+  compact?: boolean;
 }) {
   const count = book.tags.length;
   const countLabel = count === 1 ? "1 tag" : `${count} tags`;
@@ -137,17 +150,30 @@ export function TagsButton({
       type="button"
       className={cn(
         "relative z-10 cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        labeled
-          ? "flex w-full min-w-0 max-w-48 flex-wrap gap-1.5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground"
-          : "inline-flex rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted"
+        compact
+          ? "inline-flex max-w-28 gap-1 truncate rounded px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+          : labeled
+            ? "flex w-full min-w-0 max-w-48 flex-wrap gap-1.5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground"
+            : "inline-flex rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted"
       )}
-      aria-label={`Edit tags for ${book.title}${labeled ? "" : `, ${countLabel}`}`}
+      aria-label={`Edit tags for ${book.title}${labeled || compact ? "" : `, ${countLabel}`}`}
       onClick={(event) => {
         event.stopPropagation();
         onOpenTags(book);
       }}
     >
-      {labeled ? (
+      {compact ? (
+        count > 0 ? (
+          <>
+            <span className="truncate text-primary">#{book.tags[0].name}</span>
+            {count > 1 && <span>+{count - 1}</span>}
+          </>
+        ) : (
+          <span className="opacity-70 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+            + tag
+          </span>
+        )
+      ) : labeled ? (
         count > 0 ? (
           book.tags.map((tag) => (
             <span key={tag.key} className="min-w-0 break-words font-medium text-primary">

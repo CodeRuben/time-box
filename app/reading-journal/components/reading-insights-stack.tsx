@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Star, Tag, TrendingUp } from "lucide-react";
+import { Feather, Star, Tag, TrendingUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
+  getBookAuthorStats,
   getBookTagStats,
   getMonthlyFinishedPages,
   getRatingDistribution,
@@ -12,11 +13,28 @@ import {
 import type { BookSummaryView } from "@/lib/reading-journal-types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+function pinSelectedBeyondTopN<T extends { key: string }>(
+  stats: T[],
+  selectedKeys: string[],
+  limit: number
+): T[] {
+  const top = stats.slice(0, limit);
+  const selected = new Set(selectedKeys);
+  const topKeys = new Set(top.map((stat) => stat.key));
+  const selectedMissing = stats.filter(
+    (stat) => selected.has(stat.key) && !topKeys.has(stat.key)
+  );
+  return [...top, ...selectedMissing];
+}
+
 interface ReadingInsightsStackProps {
   books: BookSummaryView[];
   year: number;
   selectedTagKeys: string[];
   onToggleTag: (key: string) => void;
+  selectedAuthorKeys: string[];
+  onToggleAuthor: (key: string) => void;
+  onClearAuthors: () => void;
 }
 
 export function ReadingInsightsStack({
@@ -24,6 +42,9 @@ export function ReadingInsightsStack({
   year,
   selectedTagKeys,
   onToggleTag,
+  selectedAuthorKeys,
+  onToggleAuthor,
+  onClearAuthors,
 }: ReadingInsightsStackProps) {
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
 
@@ -33,6 +54,7 @@ export function ReadingInsightsStack({
   );
   const ratings = useMemo(() => getRatingDistribution(books), [books]);
   const tagStats = useMemo(() => getBookTagStats(books), [books]);
+  const authorStats = useMemo(() => getBookAuthorStats(books), [books]);
   const undatedFinishedPages = useMemo(
     () => getUndatedFinishedPages(books),
     [books]
@@ -41,15 +63,14 @@ export function ReadingInsightsStack({
   const maxMonthlyPages = Math.max(1, ...monthly.map((month) => month.pages));
   const maxRatingCount = Math.max(1, ...ratings.map((bucket) => bucket.count));
   const activeMonth = hoveredMonth !== null ? monthly[hoveredMonth] : null;
-  const visibleTags = useMemo(() => {
-    const top = tagStats.slice(0, 6);
-    const selectedMissing = tagStats.filter(
-      (tag) =>
-        selectedTagKeys.includes(tag.key) &&
-        !top.some((visible) => visible.key === tag.key)
-    );
-    return [...top, ...selectedMissing];
-  }, [selectedTagKeys, tagStats]);
+  const visibleTags = useMemo(
+    () => pinSelectedBeyondTopN(tagStats, selectedTagKeys, 6),
+    [selectedTagKeys, tagStats]
+  );
+  const visibleAuthors = useMemo(
+    () => pinSelectedBeyondTopN(authorStats, selectedAuthorKeys, 8),
+    [authorStats, selectedAuthorKeys]
+  );
 
   return (
     <div className="space-y-6 lg:col-span-4">
@@ -182,6 +203,66 @@ export function ReadingInsightsStack({
                 </button>
               );
             })}
+          </CardContent>
+        </Card>
+      )}
+
+      {authorStats.length > 0 && (
+        <Card className="gap-0 py-0">
+          <CardHeader className="flex flex-row items-center justify-between px-5 pt-4 pb-3">
+            <div className="flex items-center gap-2">
+              <Feather className="size-4 text-primary" aria-hidden />
+              <CardTitle className="text-sm font-semibold">
+                Top authors
+              </CardTitle>
+            </div>
+            {selectedAuthorKeys.length > 0 ? (
+              <button
+                type="button"
+                onClick={onClearAuthors}
+                className="cursor-pointer font-mono text-[10px] text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                clear ({selectedAuthorKeys.length})
+              </button>
+            ) : (
+              <span className="font-mono text-[10px] text-muted-foreground">
+                click to filter
+              </span>
+            )}
+          </CardHeader>
+          <CardContent className="px-5 pb-4">
+            <div className="flex flex-wrap gap-1.5">
+              {visibleAuthors.map((author) => {
+                const active = selectedAuthorKeys.includes(author.key);
+                return (
+                  <button
+                    key={author.key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onToggleAuthor(author.key)}
+                    className={cn(
+                      "inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs outline-none transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:active:scale-100",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-background text-foreground hover:border-foreground/30 hover:bg-muted/60"
+                    )}
+                  >
+                    <span className="truncate font-medium">{author.name}</span>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums",
+                        active
+                          ? "bg-primary-foreground/20 text-primary-foreground"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      {author.count}
+                    </span>
+                    {active && <X className="size-3 shrink-0" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
       )}

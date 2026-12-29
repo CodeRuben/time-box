@@ -1,3 +1,4 @@
+import { normalizeBookAuthor } from "./book-authors";
 import type { BookSummaryView } from "./reading-journal-types";
 
 export interface BookYearRecap {
@@ -178,6 +179,34 @@ export function getBookTagStats(books: BookSummaryView[]): BookTagStat[] {
         entry.ratedCount > 0 ? entry.ratingSum / entry.ratedCount / 4 : null,
     }))
     .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+}
+
+export interface BookAuthorStat {
+  key: string;
+  name: string;
+  count: number;
+}
+
+export function getBookAuthorStats(books: BookSummaryView[]): BookAuthorStat[] {
+  const byKey = new Map<string, BookAuthorStat>();
+
+  for (const book of books) {
+    // History lists finished and abandoned books, so author chips count both.
+    if (book.status === "reading") continue;
+    const author = normalizeBookAuthor(book.author);
+    if (!author.name) continue;
+    const entry = byKey.get(author.key) ?? {
+      key: author.key,
+      name: author.name,
+      count: 0,
+    };
+    entry.count += 1;
+    byKey.set(author.key, entry);
+  }
+
+  return [...byKey.values()].sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name)
+  );
 }
 
 export function getUndatedFinishedPages(books: BookSummaryView[]): number {

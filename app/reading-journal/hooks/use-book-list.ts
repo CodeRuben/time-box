@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { filterBooksByTagsAndAuthors } from "@/lib/book-list-filter";
 import { normalizeBookTag } from "@/lib/book-tags";
 import type { BookSummaryView, BookTag } from "@/lib/reading-journal-types";
 
@@ -82,6 +83,7 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
   const [isCreating, setIsCreating] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [selectedTagKeys, setSelectedTagKeys] = useState<string[]>([]);
+  const [selectedAuthorKeys, setSelectedAuthorKeys] = useState<string[]>([]);
   const [updatingTagBookId, setUpdatingTagBookId] = useState<string | null>(null);
   const booksRef = useRef(books);
   const listRevisionRef = useRef(0);
@@ -129,15 +131,11 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
 
   const filteredBooks = useMemo(
     () =>
-      selectedTagKeys.length === 0
-        ? books
-        : books.filter((book) =>
-            selectedTagKeys.every((key) =>
-              book.tags.some((tag) => tag.key === key)
-            )
-          ),
-    [books, selectedTagKeys]
+      filterBooksByTagsAndAuthors(books, selectedTagKeys, selectedAuthorKeys),
+    [books, selectedTagKeys, selectedAuthorKeys]
   );
+  const hasActiveListFilter =
+    selectedTagKeys.length > 0 || selectedAuthorKeys.length > 0;
 
   const toggleTagFilter = useCallback((key: string) => {
     setSelectedTagKeys((current) =>
@@ -149,6 +147,23 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
 
   const clearTagFilters = useCallback(() => {
     setSelectedTagKeys([]);
+  }, []);
+
+  const toggleAuthorFilter = useCallback((key: string) => {
+    setSelectedAuthorKeys((current) =>
+      current.includes(key)
+        ? current.filter((selectedKey) => selectedKey !== key)
+        : [...current, key]
+    );
+  }, []);
+
+  const clearAuthorFilters = useCallback(() => {
+    setSelectedAuthorKeys([]);
+  }, []);
+
+  const clearListFilters = useCallback(() => {
+    setSelectedTagKeys([]);
+    setSelectedAuthorKeys([]);
   }, []);
 
   const addTag = useCallback(async (bookId: string, name: string) => {
@@ -243,6 +258,11 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
     selectedTagKeys,
     toggleTagFilter,
     clearTagFilters,
+    selectedAuthorKeys,
+    toggleAuthorFilter,
+    clearAuthorFilters,
+    hasActiveListFilter,
+    clearListFilters,
     addTag,
     removeTag,
     updatingTagBookId,

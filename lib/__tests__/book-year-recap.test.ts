@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BookSummaryView } from "../reading-journal-types";
 import {
   averageKnownPageCount,
+  getBookAuthorStats,
   getBookTagStats,
   getBookYearRecap,
   getFinishedBooksForYear,
@@ -248,5 +249,29 @@ describe("getBookTagStats", () => {
       count: 1,
       avgRating: 4,
     });
+  });
+});
+
+describe("getBookAuthorStats", () => {
+  it("counts finished and abandoned books per author and ignores reading or blank authors", () => {
+    const books = [
+      makeBook({ id: "a", status: "finished", author: "Ursula K. Le Guin" }),
+      makeBook({
+        id: "b",
+        status: "finished",
+        author: "  ursula   k. le guin ",
+      }),
+      makeBook({ id: "c", status: "finished", author: "Kazuo Ishiguro" }),
+      makeBook({ id: "d", status: "reading", author: "Kazuo Ishiguro" }),
+      makeBook({ id: "e", status: "abandoned", author: "Kazuo Ishiguro" }),
+      makeBook({ id: "f", status: "finished", author: "   " }),
+      makeBook({ id: "g", status: "abandoned", author: "Octavia Butler" }),
+    ];
+
+    expect(getBookAuthorStats(books)).toEqual([
+      { key: "kazuo ishiguro", name: "Kazuo Ishiguro", count: 2 },
+      { key: "ursula k. le guin", name: "Ursula K. Le Guin", count: 2 },
+      { key: "octavia butler", name: "Octavia Butler", count: 1 },
+    ]);
   });
 });
