@@ -172,7 +172,7 @@ export function CurrentlyReadingHero({
     return (
       <section
         aria-label="Currently reading"
-        className="flex h-full flex-col items-center justify-center gap-4 rounded-2xl border border-[var(--journal-hero-border)] bg-[var(--journal-hero-bg)] p-6 text-center shadow-sm lg:col-span-8"
+        className="flex h-full flex-col items-center justify-center gap-4 rounded-2xl border bg-card p-6 text-center shadow-sm lg:col-span-8"
       >
         <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
           <BookOpen className="size-5" aria-hidden />
@@ -210,7 +210,7 @@ export function CurrentlyReadingHero({
   return (
     <section
       aria-label="Currently reading"
-      className="relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl border border-[var(--journal-hero-border)] bg-[var(--journal-hero-bg)] p-5 shadow-md lg:col-span-8 sm:p-6"
+      className="relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl border bg-card p-5 shadow-md lg:col-span-8 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--journal-hero-badge-bg)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--journal-hero-badge-fg)]">
