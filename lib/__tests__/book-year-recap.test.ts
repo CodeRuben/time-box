@@ -6,9 +6,7 @@ import {
   getBookTagStats,
   getBookYearRecap,
   getFinishedBooksForYear,
-  getMonthlyFinishedPages,
   getRatingDistribution,
-  getUndatedFinishedPages,
 } from "../book-year-recap";
 
 function makeBook(
@@ -153,53 +151,6 @@ describe("averageKnownPageCount", () => {
     expect(averageKnownPageCount(getFinishedBooksForYear(books, 2026))).toBe(
       200
     );
-  });
-});
-
-describe("getMonthlyFinishedPages", () => {
-  it("buckets finished pages by month for the requested year", () => {
-    const books = [
-      makeBook({
-        id: "jan-1",
-        status: "finished",
-        finishedOn: "2026-01-10",
-        totalPages: 300,
-      }),
-      makeBook({
-        id: "jan-2",
-        status: "finished",
-        finishedOn: "2026-01-22",
-        totalPages: 150,
-      }),
-      makeBook({
-        id: "prev-year",
-        status: "finished",
-        finishedOn: "2025-01-15",
-        totalPages: 500,
-      }),
-    ];
-
-    const months = getMonthlyFinishedPages(books, 2026);
-    expect(months).toHaveLength(12);
-    expect(months[0]).toMatchObject({ label: "Jan", books: 2, pages: 450 });
-    expect(months[1]).toMatchObject({ label: "Feb", books: 0, pages: 0 });
-  });
-
-  it("skips finished books that have no finish date", () => {
-    const books = [
-      makeBook({
-        id: "undated",
-        status: "finished",
-        finishedOn: null,
-        totalPages: 220,
-      }),
-    ];
-
-    const months = getMonthlyFinishedPages(books, 2026);
-    expect(months.every((month) => month.books === 0 && month.pages === 0)).toBe(
-      true
-    );
-    expect(getUndatedFinishedPages(books)).toBe(220);
   });
 });
 

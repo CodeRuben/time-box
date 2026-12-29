@@ -62,54 +62,6 @@ export function getBookYearRecap(
   };
 }
 
-export interface MonthlyBookPages {
-  monthIndex: number;
-  label: string;
-  books: number;
-  pages: number;
-}
-
-const MONTH_LABELS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-] as const;
-
-export function getMonthlyFinishedPages(
-  books: BookSummaryView[],
-  year: number
-): MonthlyBookPages[] {
-  const buckets: MonthlyBookPages[] = MONTH_LABELS.map((label, monthIndex) => ({
-    monthIndex,
-    label,
-    books: 0,
-    pages: 0,
-  }));
-  const yearPrefix = `${year}-`;
-
-  for (const book of books) {
-    if (book.status !== "finished" || !book.finishedOn?.startsWith(yearPrefix)) {
-      continue;
-    }
-    const month = Number(book.finishedOn.slice(5, 7)) - 1;
-    if (month >= 0 && month < 12) {
-      buckets[month].books += 1;
-      buckets[month].pages += knownPageCount(book) ?? 0;
-    }
-  }
-
-  return buckets;
-}
-
 export interface RatingDistributionBucket {
   label: string;
   minQuarter: number;
@@ -207,11 +159,4 @@ export function getBookAuthorStats(books: BookSummaryView[]): BookAuthorStat[] {
   return [...byKey.values()].sort(
     (a, b) => b.count - a.count || a.name.localeCompare(b.name)
   );
-}
-
-export function getUndatedFinishedPages(books: BookSummaryView[]): number {
-  return books.reduce((total, book) => {
-    if (book.status !== "finished" || book.finishedOn !== null) return total;
-    return total + (knownPageCount(book) ?? 0);
-  }, 0);
 }
