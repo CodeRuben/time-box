@@ -106,7 +106,7 @@ function ReadingJournalContent() {
               <YearRecap books={books} year={currentYear} />
             </div>
 
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:items-stretch">
               <ReadingInsightsStack
                 books={books}
                 selectedTagKeys={selectedTagKeys}
@@ -115,12 +115,16 @@ function ReadingJournalContent() {
                 onToggleAuthor={toggleAuthorFilter}
                 onClearAuthors={clearAuthorFilters}
               />
-              <ReadingHistoryCard
-                books={historyBooks}
-                onOpenTags={(book) => setEditingBookId(book.id)}
-                hasActiveListFilter={hasActiveListFilter}
-                onClearListFilters={clearListFilters}
-              />
+              <div className="lg:relative lg:col-span-8">
+                <div className="lg:absolute lg:inset-0">
+                  <ReadingHistoryCard
+                    books={historyBooks}
+                    onOpenTags={(book) => setEditingBookId(book.id)}
+                    hasActiveListFilter={hasActiveListFilter}
+                    onClearListFilters={clearListFilters}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}

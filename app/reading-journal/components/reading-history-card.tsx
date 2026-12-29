@@ -215,8 +215,8 @@ export function ReadingHistoryCard({
   });
 
   return (
-    <Card className="gap-0 py-0 lg:col-span-8">
-      <CardHeader className="flex flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
+    <Card className="gap-0 py-0 lg:h-full lg:min-h-0">
+      <CardHeader className="flex shrink-0 flex-wrap items-center justify-between gap-3 px-5 pt-4 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
@@ -287,34 +287,36 @@ export function ReadingHistoryCard({
         </div>
       </CardHeader>
 
-      <CardContent className="px-5 pb-5">
-        <div className="divide-y divide-border/50">
-          {pageItems.map((book) => (
-            <HistoryBookRow
-              key={book.id}
-              book={book}
-              maxPages={maxPages}
-              showStatus={statusFilter === "all"}
-              onOpenTags={onOpenTags}
-            />
-          ))}
-          {pageItems.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-              <p className="text-xs text-muted-foreground">{emptyMessage}</p>
-              {hasActiveListFilter && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={onClearListFilters}
-                >
-                  Clear filters
-                </Button>
-              )}
-            </div>
-          )}
+      <CardContent className="flex min-h-0 flex-1 flex-col px-5 pb-5">
+        <div className="scrollbar-themed min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2">
+          <div className="divide-y divide-border/50">
+            {pageItems.map((book) => (
+              <HistoryBookRow
+                key={book.id}
+                book={book}
+                maxPages={maxPages}
+                showStatus={statusFilter === "all"}
+                onOpenTags={onOpenTags}
+              />
+            ))}
+            {pageItems.length === 0 && (
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+                <p className="text-xs text-muted-foreground">{emptyMessage}</p>
+                {hasActiveListFilter && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onClearListFilters}
+                  >
+                    Clear filters
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3 font-mono text-xs text-muted-foreground">
+        <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3 font-mono text-xs text-muted-foreground">
           <div className="flex items-center gap-3">
             <span className="tabular-nums">
               {String(firstVisible).padStart(2, "0")}–
