@@ -256,8 +256,8 @@
   --journal-hero-quote-bg: oklch(0.22 0.04 248 / 70%);
   --journal-hero-inset: oklch(0.24 0.045 246 / 60%);
   --journal-hero-inset-hover: oklch(0.29 0.05 245 / 84%);
-  --journal-hero-active-bg: oklch(0.38 0.06 245);
-  --journal-hero-active-border: oklch(0.55 0.09 244);
+  --journal-hero-active-bg: oklch(0.298 0.058 255.2);
+  --journal-hero-active-border: oklch(0.392 0.091 255.5);
   --journal-hero-badge-bg: var(--primary);
   --journal-hero-badge-fg: oklch(0.16 0.035 255);
   --journal-hero-accent: var(--primary);
