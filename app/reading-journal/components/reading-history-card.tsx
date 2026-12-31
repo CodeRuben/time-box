@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   getPageCount,
@@ -13,6 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
+  BookListPaginationFooter,
+  type CardPageSize,
+} from "./book-list-pagination-footer";
+import {
   BookCoverThumb,
   BookRowTitleLink,
   RatingBadge,
@@ -23,8 +27,6 @@ import {
 
 type HistoryFilter = "finished" | "abandoned" | "all";
 type SortKey = "recent" | "rating" | "pages";
-
-const PAGE_SIZE_OPTIONS = [5, 10, 15] as const;
 
 interface ReadingHistoryCardProps {
   books: BookSummaryView[];
@@ -163,14 +165,7 @@ export function ReadingHistoryCard({
   const [sortBy, setSortBy] = useState<SortKey>("recent");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] =
-    useState<(typeof PAGE_SIZE_OPTIONS)[number]>(10);
-  const [pageBooks, setPageBooks] = useState(books);
-
-  if (books !== pageBooks) {
-    setPageBooks(books);
-    setPage(1);
-  }
+  const [pageSize, setPageSize] = useState<CardPageSize>(10);
 
   const filteredBooks = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -316,72 +311,23 @@ export function ReadingHistoryCard({
           </div>
         </div>
 
-        <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3 font-mono text-xs text-muted-foreground">
-          <div className="flex items-center gap-3">
-            <span className="tabular-nums">
-              {String(firstVisible).padStart(2, "0")}–
-              {String(lastVisible).padStart(2, "0")} /{" "}
-              {String(filteredBooks.length).padStart(2, "0")}
-            </span>
-            <div
-              role="group"
-              aria-label="Books per page"
-              className="inline-flex items-center gap-1"
-            >
-              {PAGE_SIZE_OPTIONS.map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  aria-pressed={pageSize === size}
-                  onClick={() => {
-                    setPageSize(size);
-                    setPage(1);
-                  }}
-                  className={cn(
-                    "cursor-pointer rounded px-1.5 py-0.5 text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                    pageSize === size
-                      ? "bg-muted font-semibold text-foreground"
-                      : "hover:text-foreground"
-                  )}
-                >
-                  {size}/pg
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 font-mono text-xs"
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              disabled={currentPage <= 1}
-              aria-label="Previous page"
-            >
-              <ChevronLeft className="size-3.5" aria-hidden />
-              Prev
-            </Button>
-            <span className="tabular-nums text-foreground">
-              {currentPage}/{pageCount}
-            </span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 font-mono text-xs"
-              onClick={() =>
-                setPage((current) => Math.min(pageCount, current + 1))
-              }
-              disabled={currentPage >= pageCount}
-              aria-label="Next page"
-            >
-              Next
-              <ChevronRight className="size-3.5" aria-hidden />
-            </Button>
-          </div>
-        </div>
+        <BookListPaginationFooter
+          firstVisible={firstVisible}
+          lastVisible={lastVisible}
+          totalCount={filteredBooks.length}
+          currentPage={currentPage}
+          pageCount={pageCount}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+          perPageLabel="Books per page"
+          prevLabel="Previous page"
+          nextLabel="Next page"
+          className="shrink-0"
+        />
       </CardContent>
     </Card>
   );

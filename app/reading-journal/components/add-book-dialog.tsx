@@ -12,6 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import type { BookSearchResult } from "@/lib/book-search";
 import type { CreateBookInput } from "../hooks/use-book-list";
 import { useBookSearch } from "../hooks/use-book-search";
@@ -22,11 +24,19 @@ import {
 } from "./book-details-fields";
 import { BookCoverImage } from "./book-cover-image";
 
+export type AddBookStatus = "reading" | "to-read";
+
+const ADD_STATUS_OPTIONS: { value: AddBookStatus; label: string }[] = [
+  { value: "reading", label: "Reading" },
+  { value: "to-read", label: "To Read" },
+];
+
 interface AddBookDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreate: (input: CreateBookInput) => Promise<unknown>;
   isCreating: boolean;
+  defaultStatus?: AddBookStatus;
 }
 
 interface FormState extends BookDetailsFormValue {
@@ -54,14 +64,25 @@ export function AddBookDialog({
   onOpenChange,
   onCreate,
   isCreating,
+  defaultStatus = "reading",
 }: AddBookDialogProps) {
   const [step, setStep] = useState<"search" | "form">("search");
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [status, setStatus] = useState<AddBookStatus>(defaultStatus);
+  const [prevOpen, setPrevOpen] = useState(open);
   const { query, setQuery, results, isSearching, searchFailed } = useBookSearch();
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setStatus(defaultStatus);
+    }
+  }
 
   const resetAndClose = () => {
     setStep("search");
     setForm(EMPTY_FORM);
+    setStatus(defaultStatus);
     setQuery("");
     onOpenChange(false);
   };
@@ -89,6 +110,7 @@ export function AddBookDialog({
         ? Number.parseInt(form.publishedYear, 10)
         : null,
       openLibraryKey: form.openLibraryKey,
+      status,
     });
     resetAndClose();
   };
@@ -177,7 +199,32 @@ export function AddBookDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="scrollbar-themed min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+            <div className="scrollbar-themed min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-6">
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <div
+                  role="group"
+                  aria-label="Initial book status"
+                  className="inline-flex rounded-lg border border-border p-0.5 font-mono text-xs"
+                >
+                  {ADD_STATUS_OPTIONS.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={status === option.value}
+                      onClick={() => setStatus(option.value)}
+                      className={cn(
+                        "cursor-pointer rounded-md px-3 py-1 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                        status === option.value
+                          ? "bg-foreground text-background"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <BookDetailsFields
                 idPrefix="add-book"
                 value={form}
@@ -198,9 +245,9 @@ export function AddBookDialog({
               <Button
                 type="submit"
                 disabled={!form.title.trim() || isCreating}
-                className="transition-transform duration-150 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+                className="transition-transform duration-150 active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
               >
-                Add book
+                {status === "to-read" ? "Add to list" : "Add book"}
               </Button>
             </DialogFooter>
           </form>

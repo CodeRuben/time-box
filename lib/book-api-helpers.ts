@@ -14,6 +14,7 @@ import type {
 } from "@/lib/reading-journal-types";
 
 const VALID_STATUSES: ReadonlySet<BookStatus> = new Set<BookStatus>([
+  "to-read",
   "reading",
   "finished",
   "abandoned",
@@ -212,6 +213,36 @@ export function isValidationError(
   result: BookBody | EntryBody | ValidationError
 ): result is ValidationError {
   return (result as ValidationError).error !== undefined;
+}
+
+export function resolveInitialStartedOn(
+  status: BookStatus,
+  requestedStartedOn: string | null | undefined,
+  today: string
+): string | null {
+  if (requestedStartedOn !== undefined) {
+    return requestedStartedOn;
+  }
+  return status === "to-read" ? null : today;
+}
+
+export function resolvePatchedStartedOn(
+  existing: { status: string; startedOn: string | null },
+  nextStatus: BookStatus | undefined,
+  requestedStartedOn: string | null | undefined,
+  today: string
+): string | null | undefined {
+  if (requestedStartedOn !== undefined) {
+    return requestedStartedOn;
+  }
+  if (
+    nextStatus === "reading" &&
+    existing.status === "to-read" &&
+    existing.startedOn === null
+  ) {
+    return today;
+  }
+  return undefined;
 }
 
 interface EntryRow {

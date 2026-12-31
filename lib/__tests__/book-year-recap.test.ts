@@ -26,6 +26,7 @@ function makeBook(
     tags: [],
     readingDaysCount: 0,
     latestThought: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
     ...overrides,
   };
 }
@@ -103,6 +104,36 @@ describe("getBookYearRecap", () => {
     expect(recap.currentlyReading).toBe(2);
     expect(recap.averageRating).toBeNull();
   });
+
+  it("excludes to-read books from recap even when they have pages, ratings, or finish dates", () => {
+    const books = [
+      makeBook({
+        id: "unread",
+        status: "to-read",
+        totalPages: 500,
+        rating: 20,
+        finishedOn: "2026-06-01",
+      }),
+      makeBook({
+        id: "finished",
+        status: "finished",
+        totalPages: 200,
+        rating: 16,
+        finishedOn: "2026-05-01",
+      }),
+    ];
+
+    const recap = getBookYearRecap(books, 2026);
+    expect(recap).toEqual({
+      finishedBooks: 1,
+      finishedPages: 200,
+      averageRating: 4,
+      currentlyReading: 0,
+    });
+    expect(getFinishedBooksForYear(books, 2026).map((b) => b.id)).toEqual([
+      "finished",
+    ]);
+  });
 });
 
 describe("getFinishedBooksForYear", () => {
@@ -155,13 +186,14 @@ describe("averageKnownPageCount", () => {
 });
 
 describe("getRatingDistribution", () => {
-  it("groups quarter-star ratings into distribution buckets", () => {
+  it("groups quarter-star ratings into distribution buckets and excludes to-read books", () => {
     const books = [
       makeBook({ id: "a", rating: 20 }),
       makeBook({ id: "b", rating: 18 }),
       makeBook({ id: "c", rating: 16 }),
       makeBook({ id: "d", rating: 10 }),
       makeBook({ id: "e", rating: null }),
+      makeBook({ id: "unread", status: "to-read", rating: 20 }),
     ];
 
     const dist = getRatingDistribution(books);
@@ -170,7 +202,7 @@ describe("getRatingDistribution", () => {
 });
 
 describe("getBookTagStats", () => {
-  it("aggregates book counts and average star ratings per tag", () => {
+  it("aggregates book counts and average star ratings per tag and excludes to-read books", () => {
     const books = [
       makeBook({
         id: "a",
@@ -185,26 +217,37 @@ describe("getBookTagStats", () => {
           { key: "fiction", name: "fiction" },
         ],
       }),
+      makeBook({
+        id: "unread",
+        status: "to-read",
+        rating: 12,
+        tags: [
+          { key: "sci-fi", name: "sci-fi" },
+          { key: "owned", name: "owned" },
+        ],
+      }),
     ];
 
     const stats = getBookTagStats(books);
-    expect(stats[0]).toEqual({
-      key: "sci-fi",
-      name: "sci-fi",
-      count: 2,
-      avgRating: 4.5,
-    });
-    expect(stats[1]).toEqual({
-      key: "fiction",
-      name: "fiction",
-      count: 1,
-      avgRating: 4,
-    });
+    expect(stats).toEqual([
+      {
+        key: "sci-fi",
+        name: "sci-fi",
+        count: 2,
+        avgRating: 4.5,
+      },
+      {
+        key: "fiction",
+        name: "fiction",
+        count: 1,
+        avgRating: 4,
+      },
+    ]);
   });
 });
 
 describe("getBookAuthorStats", () => {
-  it("counts finished and abandoned books per author and ignores reading or blank authors", () => {
+  it("counts finished and abandoned books per author and ignores reading, to-read, or blank authors", () => {
     const books = [
       makeBook({ id: "a", status: "finished", author: "Ursula K. Le Guin" }),
       makeBook({
@@ -217,6 +260,7 @@ describe("getBookAuthorStats", () => {
       makeBook({ id: "e", status: "abandoned", author: "Kazuo Ishiguro" }),
       makeBook({ id: "f", status: "finished", author: "   " }),
       makeBook({ id: "g", status: "abandoned", author: "Octavia Butler" }),
+      makeBook({ id: "h", status: "to-read", author: "Octavia Butler" }),
     ];
 
     expect(getBookAuthorStats(books)).toEqual([

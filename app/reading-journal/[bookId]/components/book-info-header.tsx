@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/select";
 import {
   BOOK_STATUS_OPTIONS,
+  buildStatusChangePatch,
   type BookDetailView,
   type BookTag,
 } from "@/lib/reading-journal-types";
@@ -87,11 +88,11 @@ function parseLocalDate(value: string | null): Date | undefined {
 
 function BookStatusSelect({
   status,
-  onUpdate,
+  onSelectStatus,
   className,
 }: {
   status: BookDetailView["status"];
-  onUpdate: (patch: BookPatch) => Promise<unknown>;
+  onSelectStatus: (status: BookDetailView["status"]) => void;
   className?: string;
 }) {
   return (
@@ -101,7 +102,7 @@ function BookStatusSelect({
         const option = BOOK_STATUS_OPTIONS.find(
           (statusOption) => statusOption.value === value
         );
-        if (option) void onUpdate({ status: option.value });
+        if (option) onSelectStatus(option.value);
       }}
     >
       <SelectTrigger
@@ -133,6 +134,16 @@ export function BookInfoHeader({
 }: BookInfoHeaderProps) {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const isToRead = book.status === "to-read";
+
+  const handleStatusChange = (nextStatus: BookDetailView["status"]) => {
+    const patch = buildStatusChangePatch(
+      book,
+      nextStatus,
+      format(new Date(), "yyyy-MM-dd")
+    );
+    void onUpdate(patch).catch(() => {});
+  };
 
   const metadata = [
     book.publishedYear ? `${book.publishedYear}` : null,
@@ -149,7 +160,7 @@ export function BookInfoHeader({
             </h1>
             <BookStatusSelect
               status={book.status}
-              onUpdate={onUpdate}
+              onSelectStatus={handleStatusChange}
               className="order-last w-full sm:order-0 sm:w-auto"
             />
             <DropdownMenu>
@@ -189,40 +200,55 @@ export function BookInfoHeader({
         </div>
       </div>
 
-      <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
-        <DatePicker
-          date={parseLocalDate(book.startedOn)}
-          onSelect={(date) =>
-            void onUpdate({
-              startedOn: date ? format(date, "yyyy-MM-dd") : null,
-            })
-          }
-          dateFormat="MMM d, yyyy"
-          placeholder="Set start date"
-          className={DATE_PICKER_CLASS}
-        />
-        <span className="shrink-0 text-(color:--journal-muted-ink)" aria-hidden>
-          →
-        </span>
-        <DatePicker
-          date={parseLocalDate(book.finishedOn)}
-          onSelect={(date) =>
-            void onUpdate({
-              finishedOn: date ? format(date, "yyyy-MM-dd") : null,
-            })
-          }
-          dateFormat="MMM d, yyyy"
-          placeholder="Set finish date"
-          className={DATE_PICKER_CLASS}
-        />
-      </div>
+      {isToRead ? (
+        <div className="col-span-2 sm:col-span-1">
+          <Button
+            type="button"
+            className="gap-2 transition-transform duration-150 active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
+            onClick={() => handleStatusChange("reading")}
+          >
+            <BookOpen className="size-4" aria-hidden />
+            Start reading
+          </Button>
+        </div>
+      ) : (
+        <>
+          <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1">
+            <DatePicker
+              date={parseLocalDate(book.startedOn)}
+              onSelect={(date) =>
+                void onUpdate({
+                  startedOn: date ? format(date, "yyyy-MM-dd") : null,
+                })
+              }
+              dateFormat="MMM d, yyyy"
+              placeholder="Set start date"
+              className={DATE_PICKER_CLASS}
+            />
+            <span className="shrink-0 text-(color:--journal-muted-ink)" aria-hidden>
+              →
+            </span>
+            <DatePicker
+              date={parseLocalDate(book.finishedOn)}
+              onSelect={(date) =>
+                void onUpdate({
+                  finishedOn: date ? format(date, "yyyy-MM-dd") : null,
+                })
+              }
+              dateFormat="MMM d, yyyy"
+              placeholder="Set finish date"
+              className={DATE_PICKER_CLASS}
+            />
+          </div>
 
-      <div className="col-span-2 sm:col-span-1">
-        <StarRating
-          rating={book.rating}
-          onChange={(rating) => void onUpdate({ rating })}
-        />
-      </div>
+          <div className="col-span-2 sm:col-span-1">
+            <StarRating
+              rating={book.rating}
+              onChange={(rating) => void onUpdate({ rating })}
+            />
+          </div>
+        </>
+      )}
 
       <div className="col-span-2 sm:col-span-1">
         <BookTags

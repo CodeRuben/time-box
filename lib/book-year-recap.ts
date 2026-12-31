@@ -1,5 +1,9 @@
 import { normalizeBookAuthor } from "./book-authors";
-import type { BookSummaryView } from "./reading-journal-types";
+import {
+  hasStartedBook,
+  isHistoryBook,
+  type BookSummaryView,
+} from "./reading-journal-types";
 
 export interface BookYearRecap {
   finishedBooks: number;
@@ -80,6 +84,7 @@ export function getRatingDistribution(
   ];
 
   for (const book of books) {
+    if (!hasStartedBook(book)) continue;
     const rating = book.rating;
     if (rating === null) continue;
     const match = buckets.find(
@@ -105,6 +110,7 @@ export function getBookTagStats(books: BookSummaryView[]): BookTagStat[] {
   >();
 
   for (const book of books) {
+    if (!hasStartedBook(book)) continue;
     for (const tag of book.tags) {
       const entry = byKey.get(tag.key) ?? {
         key: tag.key,
@@ -144,7 +150,7 @@ export function getBookAuthorStats(books: BookSummaryView[]): BookAuthorStat[] {
 
   for (const book of books) {
     // History lists finished and abandoned books, so author chips count both.
-    if (book.status === "reading") continue;
+    if (!isHistoryBook(book)) continue;
     const author = normalizeBookAuthor(book.author);
     if (!author.name) continue;
     const entry = byKey.get(author.key) ?? {

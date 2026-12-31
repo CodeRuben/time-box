@@ -148,7 +148,7 @@ model Book {
   totalPages     Int?
   publishedYear  Int?
   openLibraryKey String   @default("")
-  // Enum-like values validated at the API boundary: "reading" | "finished" | "abandoned".
+  // Enum-like values validated at the API boundary: "to-read" | "reading" | "finished" | "abandoned".
   status         String   @default("reading")
   // Quarter-star rating stored as 1-20 (15 = 3.75 stars). Null = unrated.
   rating         Int?

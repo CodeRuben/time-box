@@ -1,9 +1,12 @@
+import { format } from "date-fns";
 import { NextResponse } from "next/server";
 import { requireFeatureUser } from "@/lib/auth-session";
 import {
   formatBookDetail,
   isValidationError,
+  requireOwnedBook,
   requireOwnedBookDetail,
+  resolvePatchedStartedOn,
   validateBookBody,
 } from "@/lib/book-api-helpers";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +56,20 @@ export async function PATCH(request: Request, { params }: BookRouteContext) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
+  let startedOn = result.startedOn;
+  if (result.status === "reading" && result.startedOn === undefined) {
+    const ownedExisting = await requireOwnedBook(id, access.userId);
+    if (ownedExisting.response) {
+      return ownedExisting.response;
+    }
+    startedOn = resolvePatchedStartedOn(
+      ownedExisting.book,
+      result.status,
+      result.startedOn,
+      format(new Date(), "yyyy-MM-dd")
+    );
+  }
+
   const { count } = await prisma.book.updateMany({
     where: { id, userId: access.userId },
     data: {
@@ -69,7 +86,7 @@ export async function PATCH(request: Request, { params }: BookRouteContext) {
       ...(result.status !== undefined && { status: result.status }),
       ...(result.rating !== undefined && { rating: result.rating }),
       ...(result.notes !== undefined && { notes: result.notes }),
-      ...(result.startedOn !== undefined && { startedOn: result.startedOn }),
+      ...(startedOn !== undefined && { startedOn }),
       ...(result.finishedOn !== undefined && { finishedOn: result.finishedOn }),
     },
   });

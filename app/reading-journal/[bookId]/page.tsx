@@ -87,6 +87,8 @@ function BookDetailContent({ bookId }: { bookId: string }) {
     return <BookNotFoundCard />;
   }
 
+  const isToRead = cover.status === "to-read";
+
   return (
     <div className="min-h-screen px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-5xl space-y-6">
@@ -105,7 +107,13 @@ function BookDetailContent({ bookId }: { bookId: string }) {
 
         <Card className="gap-0 py-0 shadow-sm">
           <CardContent className="space-y-8 px-4 py-5 sm:px-6">
-            <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+            <div
+              className={
+                isToRead
+                  ? ""
+                  : "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto]"
+              }
+            >
               <div className={BOOK_DETAIL_COVER_GRID_CLASS}>
                 <BookDetailCover
                   bookId={cover.id}
@@ -123,7 +131,7 @@ function BookDetailContent({ bookId }: { bookId: string }) {
                   />
                 ) : null}
               </div>
-              {book ? (
+              {book && !isToRead ? (
                 <ReadingDaysGrid
                   readingDays={book.readingDays}
                   onTick={tickDay}
@@ -134,10 +142,12 @@ function BookDetailContent({ bookId }: { bookId: string }) {
 
             {book ? (
               <>
-                <ProgressBar
-                  currentPage={book.currentPage}
-                  totalPages={book.totalPages}
-                />
+                {!isToRead ? (
+                  <ProgressBar
+                    currentPage={book.currentPage}
+                    totalPages={book.totalPages}
+                  />
+                ) : null}
 
                 <div className="border-t border-border pt-8">
                   <BookNotes
@@ -148,14 +158,16 @@ function BookDetailContent({ bookId }: { bookId: string }) {
                   />
                 </div>
 
-                <div className="border-t border-border pt-8">
-                  <EntriesSection
-                    entries={book.entries}
-                    latestKnownPage={book.currentPage}
-                    onSave={saveEntry}
-                    onDelete={deleteEntry}
-                  />
-                </div>
+                {!isToRead ? (
+                  <div className="border-t border-border pt-8">
+                    <EntriesSection
+                      entries={book.entries}
+                      latestKnownPage={book.currentPage}
+                      onSave={saveEntry}
+                      onDelete={deleteEntry}
+                    />
+                  </div>
+                ) : null}
               </>
             ) : null}
           </CardContent>

@@ -1,9 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { format } from "date-fns";
 import { filterBooksByTagsAndAuthors } from "@/lib/book-list-filter";
 import { normalizeBookTag } from "@/lib/book-tags";
-import type { BookSummaryView, BookTag } from "@/lib/reading-journal-types";
+import {
+  buildStatusChangePatch,
+  type BookDetailView,
+  type BookStatus,
+  type BookSummaryView,
+  type BookTag,
+} from "@/lib/reading-journal-types";
 
 const BOOKS_API = "/api/books";
 
@@ -14,6 +21,7 @@ export interface CreateBookInput {
   totalPages?: number | null;
   publishedYear?: number | null;
   openLibraryKey?: string;
+  status?: BookStatus;
 }
 
 async function fetchBooks(): Promise<BookSummaryView[]> {
@@ -58,6 +66,21 @@ async function removeBookTagRequest(bookId: string, name: string): Promise<void>
     body: JSON.stringify({ name }),
   });
   if (!response.ok) throw new Error("Failed to remove tag");
+}
+
+async function startReadingRequest(
+  bookId: string,
+  patch: { status: BookStatus; startedOn?: string }
+): Promise<BookDetailView> {
+  const response = await fetch(`${BOOKS_API}/${bookId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify(patch),
+  });
+  if (!response.ok) throw new Error("Failed to start reading book");
+  const payload = (await response.json()) as { data: BookDetailView };
+  return payload.data;
 }
 
 function sortBookTags(tags: BookTag[]): BookTag[] {
@@ -233,6 +256,54 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
     }
   }, []);
 
+  const startReading = useCallback(async (bookId: string) => {
+    listRevisionRef.current += 1;
+    const book = booksRef.current.find((item) => item.id === bookId);
+    if (!book) return;
+
+    const patch = buildStatusChangePatch(
+      book,
+      "reading",
+      format(new Date(), "yyyy-MM-dd")
+    );
+    const optimistic = booksRef.current.map((item) =>
+      item.id === bookId
+        ? {
+            ...item,
+            status: patch.status,
+            ...(patch.startedOn !== undefined && { startedOn: patch.startedOn }),
+          }
+        : item
+    );
+    booksRef.current = optimistic;
+    setBooks(optimistic);
+
+    try {
+      const updated = await startReadingRequest(bookId, patch);
+      const next = booksRef.current.map((item) =>
+        item.id === bookId
+          ? {
+              ...item,
+              status: updated.status,
+              startedOn: updated.startedOn,
+            }
+          : item
+      );
+      booksRef.current = next;
+      setBooks(next);
+    } catch (error) {
+      console.error("Failed to start reading book:", error);
+      // Roll back only this book so concurrent mutations to other books stay intact.
+      const rolledBack = booksRef.current.map((item) =>
+        item.id === bookId
+          ? { ...item, status: book.status, startedOn: book.startedOn }
+          : item
+      );
+      booksRef.current = rolledBack;
+      setBooks(rolledBack);
+    }
+  }, []);
+
   const createBook = useCallback(
     async (input: CreateBookInput) => {
       setIsCreating(true);
@@ -241,7 +312,6 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
         const created = await createBookRequest(input);
         const refreshed = await fetchBooks();
         setBooks(refreshed);
-        setAddDialogOpen(false);
         return created;
       } finally {
         setIsCreating(false);
@@ -266,6 +336,7 @@ export function useBookList(initialBooks?: BookSummaryView[] | null) {
     addTag,
     removeTag,
     updatingTagBookId,
+    startReading,
     isCreating,
     addDialogOpen,
     setAddDialogOpen,

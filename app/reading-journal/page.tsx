@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-screen";
+import { isHistoryBook } from "@/lib/reading-journal-types";
 import { FeatureGate } from "../components/feature-gate";
-import { AddBookDialog } from "./components/add-book-dialog";
+import { AddBookDialog, type AddBookStatus } from "./components/add-book-dialog";
 import { BookTagFilter } from "./components/book-tag-filter";
 import { useBookTransition } from "./components/book-transition-context";
 import { CurrentlyReadingHero } from "./components/currently-reading-hero";
 import { ManageBookTagsDialog } from "./components/manage-book-tags-dialog";
 import { ReadingHistoryCard } from "./components/reading-history-card";
 import { ReadingInsightsStack } from "./components/reading-insights-stack";
+import { ToReadCard } from "./components/to-read-card";
 import { YearRecap } from "./components/year-recap";
 import { useBookList } from "./hooks/use-book-list";
 
@@ -34,16 +36,34 @@ function ReadingJournalContent() {
     addTag,
     removeTag,
     updatingTagBookId,
+    startReading,
     isCreating,
     addDialogOpen,
     setAddDialogOpen,
     createBook,
   } = useBookList(getCachedBookList());
   const [editingBookId, setEditingBookId] = useState<string | null>(null);
+  const [addDialogDefaultStatus, setAddDialogDefaultStatus] =
+    useState<AddBookStatus>("reading");
   const editingBook = books.find((book) => book.id === editingBookId) ?? null;
   const currentYear = new Date().getFullYear();
-  const readingBooks = books.filter((book) => book.status === "reading");
-  const historyBooks = filteredBooks.filter((book) => book.status !== "reading");
+  const readingBooks = useMemo(
+    () => books.filter((book) => book.status === "reading"),
+    [books]
+  );
+  const historyBooks = useMemo(
+    () => filteredBooks.filter(isHistoryBook),
+    [filteredBooks]
+  );
+  const toReadBooks = useMemo(
+    () => filteredBooks.filter((book) => book.status === "to-read"),
+    [filteredBooks]
+  );
+
+  const openAddDialog = (defaultStatus: AddBookStatus = "reading") => {
+    setAddDialogDefaultStatus(defaultStatus);
+    setAddDialogOpen(true);
+  };
 
   useEffect(() => {
     if (!isLoading) {
@@ -79,7 +99,7 @@ function ReadingJournalContent() {
               onToggle={toggleTagFilter}
               onClear={clearTagFilters}
             />
-            <Button onClick={() => setAddDialogOpen(true)}>
+            <Button onClick={() => openAddDialog("reading")}>
               <Plus className="h-4 w-4" />
               Add book
             </Button>
@@ -91,7 +111,7 @@ function ReadingJournalContent() {
             <p className="text-muted-foreground">
               Track what you read, day by day.
             </p>
-            <Button onClick={() => setAddDialogOpen(true)}>
+            <Button onClick={() => openAddDialog("reading")}>
               <Plus className="h-4 w-4" />
               Add your first book
             </Button>
@@ -101,7 +121,7 @@ function ReadingJournalContent() {
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <CurrentlyReadingHero
                 books={readingBooks}
-                onAddBook={() => setAddDialogOpen(true)}
+                onAddBook={() => openAddDialog("reading")}
               />
               <YearRecap books={books} year={currentYear} />
             </div>
@@ -126,6 +146,15 @@ function ReadingJournalContent() {
                 </div>
               </div>
             </div>
+
+            <ToReadCard
+              books={toReadBooks}
+              onOpenTags={(book) => setEditingBookId(book.id)}
+              onStartReading={startReading}
+              onAddToList={() => openAddDialog("to-read")}
+              hasActiveListFilter={hasActiveListFilter}
+              onClearListFilters={clearListFilters}
+            />
           </div>
         )}
       </div>
@@ -135,6 +164,7 @@ function ReadingJournalContent() {
         onOpenChange={setAddDialogOpen}
         onCreate={createBook}
         isCreating={isCreating}
+        defaultStatus={addDialogDefaultStatus}
       />
       <ManageBookTagsDialog
         open={editingBookId !== null}

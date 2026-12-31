@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireFeatureUser } from "@/lib/auth-session";
 import {
   isValidationError,
+  resolveInitialStartedOn,
   validateBookBody,
 } from "@/lib/book-api-helpers";
 import { prisma } from "@/lib/prisma";
@@ -23,6 +24,7 @@ interface BookRowWithEntries {
   rating: number | null;
   startedOn: string | null;
   finishedOn: string | null;
+  createdAt: Date;
   entries: {
     date: string;
     currentPage: number | null;
@@ -48,6 +50,7 @@ function formatBookSummary(book: BookRowWithEntries): BookSummaryView {
     tags: book.tags,
     readingDaysCount: book._count?.readingDays ?? 0,
     latestThought: getLatestThought(book.entries),
+    createdAt: book.createdAt.toISOString(),
   };
 }
 
@@ -96,6 +99,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
+  const status = result.status ?? "reading";
+  const startedOn = resolveInitialStartedOn(
+    status,
+    result.startedOn,
+    format(new Date(), "yyyy-MM-dd")
+  );
+
   const book = await prisma.book.create({
     data: {
       userId: access.userId,
@@ -105,10 +115,10 @@ export async function POST(request: Request) {
       totalPages: result.totalPages ?? null,
       publishedYear: result.publishedYear ?? null,
       openLibraryKey: result.openLibraryKey ?? "",
-      status: result.status ?? "reading",
+      status,
       rating: result.rating ?? null,
       notes: result.notes ?? "",
-      startedOn: result.startedOn ?? format(new Date(), "yyyy-MM-dd"),
+      startedOn,
       finishedOn: result.finishedOn ?? null,
     },
   });

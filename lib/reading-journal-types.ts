@@ -1,4 +1,4 @@
-export type BookStatus = "reading" | "finished" | "abandoned";
+export type BookStatus = "to-read" | "reading" | "finished" | "abandoned";
 
 export interface BookTag {
   key: string;
@@ -30,6 +30,7 @@ export interface BookSummaryView {
   tags: BookTag[];
   readingDaysCount: number;
   latestThought: string | null;
+  createdAt: string;
 }
 
 export interface BookDetailView extends BookSummaryView {
@@ -38,12 +39,39 @@ export interface BookDetailView extends BookSummaryView {
   notes: string;
   entries: BookEntry[]; // sorted by date descending
   readingDays: string[]; // YYYY-MM-DD strings, the ticked days
-  createdAt: string;
   updatedAt: string;
 }
 
 export const BOOK_STATUS_OPTIONS: { value: BookStatus; label: string }[] = [
+  { value: "to-read", label: "To Read" },
   { value: "reading", label: "Reading" },
   { value: "finished", label: "Finished" },
   { value: "abandoned", label: "Abandoned" },
 ];
+
+export function isHistoryBook(book: Pick<BookSummaryView, "status">): boolean {
+  return book.status === "finished" || book.status === "abandoned";
+}
+
+export function hasStartedBook(book: Pick<BookSummaryView, "status">): boolean {
+  return (
+    book.status === "reading" ||
+    book.status === "finished" ||
+    book.status === "abandoned"
+  );
+}
+
+export function buildStatusChangePatch(
+  book: Pick<BookSummaryView, "status" | "startedOn">,
+  nextStatus: BookStatus,
+  today: string
+): { status: BookStatus; startedOn?: string } {
+  if (
+    book.status === "to-read" &&
+    nextStatus === "reading" &&
+    book.startedOn === null
+  ) {
+    return { status: nextStatus, startedOn: today };
+  }
+  return { status: nextStatus };
+}

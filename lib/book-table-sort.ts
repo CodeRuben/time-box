@@ -12,11 +12,11 @@ export type BookSortColumn =
 
 export type BookSortDirection = "asc" | "desc";
 
-function compareStrings(a: string, b: string): number {
+export function compareBookStrings(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: "base" });
 }
 
-function compareNullableNumbers(
+export function compareNullableNumbers(
   a: number | null,
   b: number | null,
   direction: BookSortDirection
@@ -35,7 +35,7 @@ function compareNullableStrings(
   if (a === null && b === null) return 0;
   if (a === null) return 1;
   if (b === null) return -1;
-  const result = compareStrings(a, b);
+  const result = compareBookStrings(a, b);
   return direction === "asc" ? result : -result;
 }
 
@@ -55,11 +55,11 @@ export function sortBooks(
   sorted.sort((a, b) => {
     switch (column) {
       case "title": {
-        const result = compareStrings(a.title, b.title);
+        const result = compareBookStrings(a.title, b.title);
         return direction === "asc" ? result : -result;
       }
       case "author": {
-        const result = compareStrings(
+        const result = compareBookStrings(
           a.author || "Author unknown",
           b.author || "Author unknown"
         );
