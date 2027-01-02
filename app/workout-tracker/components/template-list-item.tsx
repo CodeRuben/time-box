@@ -78,19 +78,18 @@ export function TemplateListItem({
           : "border-border/70 hover:border-border hover:bg-muted/30",
       )}
     >
-      {isSelected && (
-        <span
-          className="pointer-events-none absolute inset-y-2.5 left-0 w-1 origin-left rounded-r-full bg-primary motion-safe:animate-template-rail-in"
-          aria-hidden
-        />
-      )}
+      <span
+        data-selected={isSelected ? "true" : undefined}
+        className="pointer-events-none absolute inset-y-2.5 left-0 w-1 origin-left rounded-r-full bg-primary opacity-0 scale-x-50 transition-[opacity,scale] duration-[180ms] ease-out-quint data-[selected=true]:opacity-100 data-[selected=true]:scale-x-100 motion-reduce:transition-none"
+        aria-hidden
+      />
 
       <div className="flex items-center justify-between gap-2 p-2 pl-2">
         <button
           type="button"
           aria-pressed={isSelected}
           onClick={() => onToggleSelect(template.id)}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-1 text-left outline-none transition-[scale] duration-150 ease-out-quint active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
         >
           <WorkoutTypeBadge type={template.type} />
           <div className="min-w-0 flex-1">

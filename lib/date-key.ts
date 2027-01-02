@@ -12,6 +12,21 @@ export function isDateKey(value: string): boolean {
   return DATE_KEY_PATTERN.test(value);
 }
 
+export function isValidCalendarDateKey(value: string): boolean {
+  if (!isDateKey(value)) {
+    return false;
+  }
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year!, month! - 1, day!);
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.getFullYear() === year &&
+    date.getMonth() === month! - 1 &&
+    date.getDate() === day
+  );
+}
+
 export function dateKeyToLocalDate(dateKey: string): Date {
   if (!isDateKey(dateKey)) {
     throw new Error(`Invalid date key: ${dateKey}`);

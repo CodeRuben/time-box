@@ -62,16 +62,26 @@ export function hasStartedBook(book: Pick<BookSummaryView, "status">): boolean {
 }
 
 export function buildStatusChangePatch(
-  book: Pick<BookSummaryView, "status" | "startedOn">,
+  book: Pick<BookSummaryView, "status" | "startedOn" | "finishedOn">,
   nextStatus: BookStatus,
   today: string
-): { status: BookStatus; startedOn?: string } {
+): { status: BookStatus; startedOn?: string; finishedOn?: string } {
+  const patch: { status: BookStatus; startedOn?: string; finishedOn?: string } = {
+    status: nextStatus,
+  };
   if (
     book.status === "to-read" &&
     nextStatus === "reading" &&
     book.startedOn === null
   ) {
-    return { status: nextStatus, startedOn: today };
+    patch.startedOn = today;
   }
-  return { status: nextStatus };
+  if (
+    book.status !== "finished" &&
+    nextStatus === "finished" &&
+    book.finishedOn === null
+  ) {
+    patch.finishedOn = today;
+  }
+  return patch;
 }

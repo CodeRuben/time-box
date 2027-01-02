@@ -121,6 +121,7 @@ function HistoricalInsightsBody() {
           <WorkoutInsightsMonthlyTable
             monthlyCounts={summary.monthlyCounts}
             selectedTypes={selectedTypes}
+            availableTypes={summary.availableTypes}
           />
           <WorkoutInsightsList
             entries={entries}
@@ -145,7 +146,7 @@ export function HistoricalInsightsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="scrollbar-themed w-full gap-0 overflow-y-auto sm:max-w-4xl"
+        className="scrollbar-themed w-full gap-0 overflow-y-auto sm:max-w-4xl [contain:layout_style]"
       >
         <SheetHeader className="border-b border-border/70">
           <SheetTitle className="text-xl">Workout Insights</SheetTitle>

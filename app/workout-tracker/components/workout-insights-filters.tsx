@@ -25,7 +25,7 @@ const PRESETS: Array<{ id: InsightPreset; label: string; short: string }> = [
 ];
 
 const SEGMENT_CLASS =
-  "rounded-md px-2 py-1.5 text-xs font-medium transition-colors duration-150 ease motion-reduce:transition-none";
+  "rounded-md px-2 py-1.5 text-xs font-medium transition-[color,background-color,scale] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
 
 interface WorkoutInsightsFiltersProps {
   today: Date;
@@ -97,6 +97,7 @@ export function WorkoutInsightsFilters({
           <PopoverContent className="w-auto p-0" align="end">
             <Calendar
               mode="range"
+              defaultMonth={to}
               selected={{ from, to }}
               onSelect={(range) => {
                 if (range?.from && range?.to) {
@@ -128,7 +129,7 @@ export function WorkoutInsightsFilters({
               )}
             >
               <Checkbox
-                checked={isSelected && !isDisabled}
+                checked={isSelected}
                 disabled={isDisabled}
                 onCheckedChange={() => {
                   if (!isDisabled) {

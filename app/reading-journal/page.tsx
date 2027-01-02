@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-screen";
@@ -16,6 +16,18 @@ import { ReadingInsightsStack } from "./components/reading-insights-stack";
 import { ToReadCard } from "./components/to-read-card";
 import { YearRecap } from "./components/year-recap";
 import { useBookList } from "./hooks/use-book-list";
+
+function subscribeNoop() {
+  return () => undefined;
+}
+
+function getClientCurrentYear() {
+  return new Date().getFullYear();
+}
+
+function getServerCurrentYear() {
+  return new Date().getUTCFullYear();
+}
 
 function ReadingJournalContent() {
   const { cacheBookList, getCachedBookList, completeTransitionForRoute } =
@@ -46,7 +58,11 @@ function ReadingJournalContent() {
   const [addDialogDefaultStatus, setAddDialogDefaultStatus] =
     useState<AddBookStatus>("reading");
   const editingBook = books.find((book) => book.id === editingBookId) ?? null;
-  const currentYear = new Date().getFullYear();
+  const currentYear = useSyncExternalStore(
+    subscribeNoop,
+    getClientCurrentYear,
+    getServerCurrentYear
+  );
   const readingBooks = useMemo(
     () => books.filter((book) => book.status === "reading"),
     [books]
@@ -123,7 +139,7 @@ function ReadingJournalContent() {
                 books={readingBooks}
                 onAddBook={() => openAddDialog("reading")}
               />
-              <YearRecap books={books} year={currentYear} />
+              <YearRecap books={books} currentYear={currentYear} />
             </div>
 
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:items-stretch">

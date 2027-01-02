@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { endOfDay, startOfYear, subDays, subMonths } from "date-fns";
 import { useSession } from "next-auth/react";
 import { formatDateKey } from "@/lib/date-key";
@@ -14,17 +21,19 @@ import {
   buildWorkoutInsights,
   emptyWorkoutInsightsSummary,
   isInsightRangeWithinLimit,
-  constrainSelectedWorkoutTypes,
+  loadStoredInsightDateSelection,
   nextSelectedWorkoutTypes,
   parseWorkoutInsightsPage,
+  saveStoredInsightDateSelection,
   toWorkoutInsightsPage,
+  type InsightPreset,
   type WorkoutInsightEntry,
   type WorkoutInsightsPage,
   type WorkoutInsightsSummary,
   type WorkoutType,
 } from "@/lib/workout-insights";
 
-export type InsightPreset = "year-to-date" | "last-90-days" | "last-12-months";
+export type { InsightPreset };
 
 const PAGE_SIZE = 20;
 
@@ -73,7 +82,62 @@ function loadLocalInsightsPage(input: {
   return toWorkoutInsightsPage(insights, input.offset, input.limit);
 }
 
-async function loadAccountInsightsPage(input: {
+const PREFETCH_TTL_MS = 5000;
+
+let prefetchedInsights: {
+  key: string;
+  promise: Promise<WorkoutInsightsPage>;
+  expiresAt: number;
+} | null = null;
+
+export function clearWorkoutInsightsPrefetch(): void {
+  prefetchedInsights = null;
+}
+
+function getSessionUserKey(
+  session: { user?: { id?: string | null; email?: string | null } } | null,
+): string | null {
+  return session?.user?.id ?? session?.user?.email ?? null;
+}
+
+function isFreshPrefetch(key: string): boolean {
+  return Boolean(
+    prefetchedInsights &&
+      prefetchedInsights.key === key &&
+      Date.now() < prefetchedInsights.expiresAt,
+  );
+}
+
+function buildDefaultInsightsFilter(today: Date) {
+  const selection = resolveInitialDateSelection(today);
+  if (
+    !isCompleteRange(selection.startDate, selection.endDate) ||
+    !isInsightRangeWithinLimit(selection.startDate, selection.endDate)
+  ) {
+    return null;
+  }
+
+  return {
+    startDate: selection.startDate,
+    endDate: selection.endDate,
+    types: WORKOUT_TYPES,
+    offset: 0,
+    limit: PAGE_SIZE,
+  };
+}
+
+function buildInsightsRequestKey(input: {
+  userKey: string | null;
+  startDate: string;
+  endDate: string;
+  types: readonly WorkoutType[];
+  offset: number;
+  limit: number;
+}): string {
+  return `${input.userKey ?? ""}|${input.startDate}|${input.endDate}|${input.types.join(",")}|${input.offset}|${input.limit}`;
+}
+
+async function fetchAccountInsightsPage(input: {
   startDate: string;
   endDate: string;
   types: readonly WorkoutType[];
@@ -102,8 +166,61 @@ async function loadAccountInsightsPage(input: {
   return parseWorkoutInsightsPage(await response.json());
 }
 
+async function loadAccountInsightsPage(input: {
+  userKey: string | null;
+  startDate: string;
+  endDate: string;
+  types: readonly WorkoutType[];
+  offset: number;
+  limit: number;
+}): Promise<WorkoutInsightsPage> {
+  const key = buildInsightsRequestKey(input);
+  if (input.userKey && isFreshPrefetch(key)) {
+    const cachedPromise = prefetchedInsights!.promise;
+    prefetchedInsights = null;
+    return cachedPromise;
+  }
+
+  return fetchAccountInsightsPage(input);
+}
+
+export function prefetchWorkoutInsights(
+  status: "authenticated" | "loading" | "unauthenticated",
+  userKey: string | null,
+): void {
+  if (getStorageMode(status) !== "account" || !userKey) {
+    return;
+  }
+
+  const filter = buildDefaultInsightsFilter(endOfDay(new Date()));
+  if (!filter) {
+    return;
+  }
+
+  const key = buildInsightsRequestKey({ userKey, ...filter });
+  if (isFreshPrefetch(key)) {
+    return;
+  }
+
+  const promise = fetchAccountInsightsPage(filter).catch((error) => {
+    if (prefetchedInsights?.key === key) {
+      prefetchedInsights = null;
+    }
+    throw error;
+  });
+  // Prevent unhandled rejection if the user hovers without opening the sheet.
+  promise.catch(() => {});
+
+  prefetchedInsights = {
+    key,
+    promise,
+    expiresAt: Date.now() + PREFETCH_TTL_MS,
+  };
+}
+
 async function loadInsightsPage(input: {
   mode: "local" | "account";
+  userKey: string | null;
   startDate: string;
   endDate: string;
   types: readonly WorkoutType[];
@@ -116,17 +233,48 @@ async function loadInsightsPage(input: {
   return loadAccountInsightsPage(input);
 }
 
+function resolveInitialDateSelection(today: Date): {
+  preset: InsightPreset | null;
+  startDate: string;
+  endDate: string;
+} {
+  const stored = loadStoredInsightDateSelection();
+
+  if (stored?.type === "preset") {
+    return {
+      preset: stored.preset,
+      ...getPresetRange(stored.preset, today),
+    };
+  }
+
+  if (stored?.type === "custom") {
+    return {
+      preset: null,
+      startDate: stored.startDate,
+      endDate: stored.endDate,
+    };
+  }
+
+  return {
+    preset: "year-to-date",
+    ...getPresetRange("year-to-date", today),
+  };
+}
+
 export function useWorkoutInsights() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const userKey = getSessionUserKey(session);
   const today = useMemo(() => endOfDay(new Date()), []);
-  const defaultRange = useMemo(
-    () => getPresetRange("year-to-date", today),
+  const initialSelection = useMemo(
+    () => resolveInitialDateSelection(today),
     [today],
   );
 
-  const [preset, setPreset] = useState<InsightPreset | null>("year-to-date");
-  const [startDate, setStartDate] = useState(defaultRange.startDate);
-  const [endDate, setEndDate] = useState(defaultRange.endDate);
+  const [preset, setPreset] = useState<InsightPreset | null>(
+    initialSelection.preset,
+  );
+  const [startDate, setStartDate] = useState(initialSelection.startDate);
+  const [endDate, setEndDate] = useState(initialSelection.endDate);
   const [selectedTypes, setSelectedTypes] = useState<WorkoutType[]>([
     ...WORKOUT_TYPES,
   ]);
@@ -147,9 +295,6 @@ export function useWorkoutInsights() {
 
   const applyPage = useCallback((page: WorkoutInsightsPage) => {
     setSummary(page.summary);
-    setSelectedTypes((current) =>
-      constrainSelectedWorkoutTypes(current, page.summary.availableTypes),
-    );
     setEntries(page.entries);
     setTotalEntries(page.totalEntries);
     setNextOffset(page.nextOffset);
@@ -157,6 +302,16 @@ export function useWorkoutInsights() {
     setHasLoaded(true);
     hasLoadedRef.current = true;
     setIsLoading(false);
+
+    // Avoid stranding the user on an empty filtered view after switching to a
+    // range whose workouts don't overlap the previously unchecked selection.
+    if (page.summary.availableTypes.length > 0) {
+      setSelectedTypes((current) =>
+        current.some((type) => page.summary.availableTypes.includes(type))
+          ? current
+          : [...WORKOUT_TYPES],
+      );
+    }
   }, []);
 
   const applyPreset = useCallback(
@@ -165,6 +320,7 @@ export function useWorkoutInsights() {
       setPreset(nextPreset);
       setStartDate(range.startDate);
       setEndDate(range.endDate);
+      saveStoredInsightDateSelection({ type: "preset", preset: nextPreset });
     },
     [today],
   );
@@ -188,6 +344,11 @@ export function useWorkoutInsights() {
       setPreset(null);
       setStartDate(nextStartKey);
       setEndDate(nextEndKey);
+      saveStoredInsightDateSelection({
+        type: "custom",
+        startDate: nextStartKey,
+        endDate: nextEndKey,
+      });
     },
     [],
   );
@@ -256,13 +417,15 @@ export function useWorkoutInsights() {
 
     const load = async () => {
       try {
-        const page = await loadAccountInsightsPage(filter);
+        const page = await loadAccountInsightsPage({ userKey, ...filter });
 
         if (requestId !== requestIdRef.current) {
           return;
         }
 
-        applyPage(page);
+        startTransition(() => {
+          applyPage(page);
+        });
       } catch (loadError) {
         if (requestId !== requestIdRef.current) {
           return;
@@ -281,7 +444,7 @@ export function useWorkoutInsights() {
     };
 
     void load();
-  }, [startDate, endDate, selectedTypes, status, applyPage]);
+  }, [startDate, endDate, selectedTypes, status, userKey, applyPage]);
 
   const loadMore = useCallback(async () => {
     const storageMode = getStorageMode(status);
@@ -296,6 +459,7 @@ export function useWorkoutInsights() {
     try {
       const page = await loadInsightsPage({
         mode: storageMode,
+        userKey,
         startDate,
         endDate,
         types: selectedTypes,
@@ -318,7 +482,7 @@ export function useWorkoutInsights() {
         setIsLoadingMore(false);
       }
     }
-  }, [status, isLoading, isLoadingMore, startDate, endDate, selectedTypes]);
+  }, [status, userKey, isLoading, isLoadingMore, startDate, endDate, selectedTypes]);
 
   return {
     today,

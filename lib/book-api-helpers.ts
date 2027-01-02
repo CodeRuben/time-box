@@ -6,11 +6,12 @@ import {
   getLatestThought,
   MAX_RATING,
 } from "@/lib/reading-progress";
-import type {
-  BookDetailView,
-  BookEntry,
-  BookStatus,
-  BookTag,
+import {
+  buildStatusChangePatch,
+  type BookDetailView,
+  type BookEntry,
+  type BookStatus,
+  type BookTag,
 } from "@/lib/reading-journal-types";
 
 const VALID_STATUSES: ReadonlySet<BookStatus> = new Set<BookStatus>([
@@ -226,23 +227,49 @@ export function resolveInitialStartedOn(
   return status === "to-read" ? null : today;
 }
 
-export function resolvePatchedStartedOn(
-  existing: { status: string; startedOn: string | null },
-  nextStatus: BookStatus | undefined,
-  requestedStartedOn: string | null | undefined,
+export function needsExistingBookForPatch(patch: {
+  status?: BookStatus;
+  startedOn?: string | null;
+  finishedOn?: string | null;
+}): boolean {
+  return (
+    (patch.status === "reading" && patch.startedOn === undefined) ||
+    (patch.status === "finished" && patch.finishedOn === undefined)
+  );
+}
+
+export function resolvePatchedBookDates(
+  existing: { status: string; startedOn: string | null; finishedOn: string | null },
+  patch: {
+    status?: BookStatus;
+    startedOn?: string | null;
+    finishedOn?: string | null;
+  },
   today: string
-): string | null | undefined {
-  if (requestedStartedOn !== undefined) {
-    return requestedStartedOn;
-  }
-  if (
-    nextStatus === "reading" &&
-    existing.status === "to-read" &&
-    existing.startedOn === null
-  ) {
-    return today;
-  }
-  return undefined;
+): { startedOn: string | null | undefined; finishedOn: string | null | undefined } {
+  const statusDefaults =
+    patch.status !== undefined
+      ? buildStatusChangePatch(
+          {
+            status: existing.status as BookStatus,
+            startedOn: existing.startedOn,
+            finishedOn: existing.finishedOn,
+          },
+          patch.status,
+          today
+        )
+      : null;
+
+  return {
+    startedOn:
+      patch.startedOn !== undefined
+        ? patch.startedOn
+        : statusDefaults?.startedOn,
+    finishedOn:
+      patch.finishedOn !== undefined
+        ? patch.finishedOn
+        : statusDefaults?.finishedOn,
+  };
 }
 
 interface EntryRow {

@@ -2,6 +2,7 @@
 
 import {
   formatMonthKey,
+  shouldIncludeYearInMonthLabels,
   type WorkoutInsightMonthlyCount,
   type WorkoutInsightMostActiveMonth,
   type WorkoutType,
@@ -46,8 +47,7 @@ export function WorkoutInsightsMonthlyTrend({
 
   const totals = monthlyCounts.map((row) => monthTotal(row, selectedTypes));
   const maxTotal = Math.max(0, ...totals);
-  const years = new Set(monthlyCounts.map((row) => row.monthKey.slice(0, 4)));
-  const includeYear = years.size > 1;
+  const includeYear = shouldIncludeYearInMonthLabels(monthlyCounts);
   const scrollable = monthlyCounts.length > 12;
 
   return (
@@ -77,7 +77,7 @@ export function WorkoutInsightsMonthlyTrend({
             const fullLabel = formatMonthKey(row.monthKey, "MMMM yyyy");
             const shortLabel = formatMonthKey(
               row.monthKey,
-              includeYear ? "MMM yyyy" : "MMM",
+              includeYear ? "MMM ''yy" : "MMM",
             );
             const accessibleName = `${fullLabel}: ${total} ${
               total === 1 ? "workout" : "workouts"

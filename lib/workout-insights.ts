@@ -1,4 +1,5 @@
 import { format, parse } from "date-fns";
+import { isValidCalendarDateKey } from "@/lib/date-key";
 import {
   WORKOUT_TYPES,
   isWorkoutType,
@@ -13,6 +14,21 @@ export type { WorkoutType };
 
 /** Inclusive month-bucket cap for insight date ranges (API + client). */
 export const MAX_INSIGHT_RANGE_MONTHS = 60;
+
+export const INSIGHT_PRESETS = [
+  "year-to-date",
+  "last-90-days",
+  "last-12-months",
+] as const;
+
+export type InsightPreset = (typeof INSIGHT_PRESETS)[number];
+
+export type StoredInsightDateSelection =
+  | { type: "preset"; preset: InsightPreset }
+  | { type: "custom"; startDate: string; endDate: string };
+
+export const INSIGHT_DATE_SELECTION_STORAGE_KEY =
+  "workout-insights-date-selection";
 
 export const INSIGHT_WORKOUT_TYPE_META: Record<
   WorkoutType,
@@ -89,8 +105,28 @@ export interface WorkoutInsightsPage {
   nextOffset: number | null;
 }
 
+const monthKeyFormatCache = new Map<string, string>();
+
+export function shouldIncludeYearInMonthLabels(
+  monthlyCounts: readonly { monthKey: string }[],
+): boolean {
+  const years = new Set(monthlyCounts.map((row) => row.monthKey.slice(0, 4)));
+  return years.size > 1;
+}
+
 export function formatMonthKey(monthKey: string, pattern: string): string {
-  return format(parse(`${monthKey}-01`, "yyyy-MM-dd", new Date()), pattern);
+  const cacheKey = `${monthKey}|${pattern}`;
+  const cached = monthKeyFormatCache.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const formatted = format(
+    parse(`${monthKey}-01`, "yyyy-MM-dd", new Date()),
+    pattern,
+  );
+  monthKeyFormatCache.set(cacheKey, formatted);
+  return formatted;
 }
 
 export function emptyWorkoutInsightsSummary(): WorkoutInsightsSummary {
@@ -167,22 +203,75 @@ function parseAvailableTypes(value: unknown): WorkoutType[] {
   return WORKOUT_TYPES.filter((type) => value.includes(type));
 }
 
-export function constrainSelectedWorkoutTypes(
-  current: WorkoutType[],
-  availableTypes: readonly WorkoutType[],
-): WorkoutType[] {
-  const next = WORKOUT_TYPES.filter(
-    (type) => current.includes(type) && availableTypes.includes(type),
+function isInsightPreset(value: unknown): value is InsightPreset {
+  return (
+    typeof value === "string" &&
+    (INSIGHT_PRESETS as readonly string[]).includes(value)
   );
+}
 
-  if (
-    next.length === current.length &&
-    next.every((type) => current.includes(type))
-  ) {
-    return current;
+export function parseStoredInsightDateSelection(
+  value: unknown,
+): StoredInsightDateSelection | null {
+  if (!value || typeof value !== "object") {
+    return null;
   }
 
-  return next;
+  const record = value as Record<string, unknown>;
+  if (record.type === "preset" && isInsightPreset(record.preset)) {
+    return { type: "preset", preset: record.preset };
+  }
+
+  if (
+    record.type === "custom" &&
+    typeof record.startDate === "string" &&
+    typeof record.endDate === "string" &&
+    isValidCalendarDateKey(record.startDate) &&
+    isValidCalendarDateKey(record.endDate) &&
+    isInsightRangeWithinLimit(record.startDate, record.endDate)
+  ) {
+    return {
+      type: "custom",
+      startDate: record.startDate,
+      endDate: record.endDate,
+    };
+  }
+
+  return null;
+}
+
+export function loadStoredInsightDateSelection(): StoredInsightDateSelection | null {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    const raw = localStorage.getItem(INSIGHT_DATE_SELECTION_STORAGE_KEY);
+    if (!raw) {
+      return null;
+    }
+
+    return parseStoredInsightDateSelection(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function saveStoredInsightDateSelection(
+  selection: StoredInsightDateSelection,
+): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    localStorage.setItem(
+      INSIGHT_DATE_SELECTION_STORAGE_KEY,
+      JSON.stringify(selection),
+    );
+  } catch {
+    // Ignore storage errors (e.g. private mode or quota exceeded).
+  }
 }
 
 export function nextSelectedWorkoutTypes(

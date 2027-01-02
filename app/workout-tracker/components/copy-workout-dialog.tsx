@@ -137,7 +137,7 @@ export function CopyWorkoutDialog({
                         <CollapsibleTrigger asChild>
                           <button
                             type="button"
-                            className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                            className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left outline-none transition-[scale] duration-150 ease-out-quint active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                           >
                             <div className="min-w-0 flex-1 space-y-0.5">
                               <div className="flex min-w-0 items-center gap-2">

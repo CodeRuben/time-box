@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import {
   INSIGHT_WORKOUT_TYPE_META,
   formatMonthKey,
+  shouldIncludeYearInMonthLabels,
   type WorkoutInsightMonthlyCount,
   type WorkoutType,
 } from "@/lib/workout-insights";
@@ -61,20 +62,27 @@ function heatClass(
 interface WorkoutInsightsMonthlyTableProps {
   monthlyCounts: WorkoutInsightMonthlyCount[];
   selectedTypes: WorkoutType[];
+  availableTypes: WorkoutType[];
 }
 
 export function WorkoutInsightsMonthlyTable({
   monthlyCounts,
   selectedTypes,
+  availableTypes,
 }: WorkoutInsightsMonthlyTableProps) {
-  if (monthlyCounts.length === 0) {
+  const visibleTypes = selectedTypes.filter((type) =>
+    availableTypes.includes(type),
+  );
+
+  if (monthlyCounts.length === 0 || visibleTypes.length === 0) {
     return null;
   }
 
+  const includeYear = shouldIncludeYearInMonthLabels(monthlyCounts);
   const maxCount = Math.max(
     0,
     ...monthlyCounts.flatMap((row) =>
-      selectedTypes.map((type) => row.counts[type]),
+      visibleTypes.map((type) => row.counts[type]),
     ),
   );
 
@@ -99,15 +107,15 @@ export function WorkoutInsightsMonthlyTable({
                 <th
                   key={row.monthKey}
                   scope="col"
-                  className="px-1 pb-1 text-center text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground"
+                  className="whitespace-nowrap px-1 pb-1 text-center text-[10px] font-medium uppercase tracking-[0.08em] text-muted-foreground"
                 >
-                  {formatMonthKey(row.monthKey, "MMM")}
+                  {formatMonthKey(row.monthKey, includeYear ? "MMM ''yy" : "MMM")}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {selectedTypes.map((type) => (
+            {visibleTypes.map((type) => (
               <tr key={type}>
                 <th
                   scope="row"

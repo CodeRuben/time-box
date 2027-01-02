@@ -144,7 +144,7 @@ export function WorkoutTemplateForm({
                   disabled={isSaving}
                   onClick={() => setType(option)}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    "flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,scale] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     isSelected
                       ? "border-primary/50 bg-primary/[0.08] font-medium text-foreground ring-1 ring-primary/20"
                       : "border-border/70 bg-card text-muted-foreground hover:border-border hover:bg-muted/30 hover:text-foreground",

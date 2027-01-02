@@ -61,7 +61,7 @@ export const WorkoutItem = memo(function WorkoutItem({
             onClick={() => onCycleWorkoutType(workout.id)}
             title={`Type: ${typeDisplay.label} (click to cycle)`}
             aria-label={`Cycle workout type (currently ${typeDisplay.label})`}
-            className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,scale] duration-150 ease-out-quint hover:bg-muted active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span
               className={cn(
@@ -117,7 +117,7 @@ export const WorkoutItem = memo(function WorkoutItem({
               onClick={() => onToggleSubtask(workout.id, subtask.id)}
               aria-label={`Cycle status for ${subtask.name.trim() || "exercise"}`}
               className={cn(
-                "flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                "flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,color,scale] duration-150 ease-out-quint active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
                 SUBTASK_STATUS_STYLES[subtask.status].badge,
               )}
             >
@@ -145,7 +145,7 @@ export const WorkoutItem = memo(function WorkoutItem({
               type="button"
               onClick={() => onDeleteSubtask(workout.id, subtask.id)}
               aria-label={`Delete ${subtask.name.trim() || "exercise"}`}
-              className="cursor-pointer rounded p-1 text-muted-foreground opacity-100 transition-opacity hover:text-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:opacity-0 sm:group-hover/row:opacity-100 sm:group-focus-within/row:opacity-100"
+              className="cursor-pointer rounded p-1 text-muted-foreground opacity-100 transition-[opacity,color,scale] duration-150 ease-out-quint hover:text-destructive active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:opacity-0 sm:group-hover/row:opacity-100 sm:group-focus-within/row:opacity-100"
             >
               <X className="size-3" aria-hidden />
             </button>

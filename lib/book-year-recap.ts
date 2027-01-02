@@ -5,6 +5,8 @@ import {
   type BookSummaryView,
 } from "./reading-journal-types";
 
+export type RecapPeriod = number | "all";
+
 export interface BookYearRecap {
   finishedBooks: number;
   finishedPages: number;
@@ -17,13 +19,42 @@ export function getFinishedBooksForYear(
   year: number
 ): BookSummaryView[] {
   const yearPrefix = `${year}-`;
-  // Books finished without a recorded date can't be placed in any year, so
-  // they count toward the recap rather than silently disappearing.
   return books.filter(
     (book) =>
       book.status === "finished" &&
-      (book.finishedOn === null || book.finishedOn.startsWith(yearPrefix))
+      book.finishedOn !== null &&
+      book.finishedOn.startsWith(yearPrefix)
   );
+}
+
+export function getFinishedBooksForPeriod(
+  books: BookSummaryView[],
+  period: RecapPeriod
+): BookSummaryView[] {
+  if (period === "all") {
+    return books.filter((book) => book.status === "finished");
+  }
+  return getFinishedBooksForYear(books, period);
+}
+
+export function getAvailableRecapYears(
+  books: BookSummaryView[],
+  currentYear: number
+): number[] {
+  const years = new Set<number>([currentYear]);
+  for (const book of books) {
+    if (book.status !== "finished" || !book.finishedOn) continue;
+    const match = /^(\d{4})-/.exec(book.finishedOn);
+    if (!match) continue;
+    years.add(Number(match[1]));
+  }
+  return [...years].sort((a, b) => b - a);
+}
+
+export function getUndatedFinishedBooksCount(books: BookSummaryView[]): number {
+  return books.filter(
+    (book) => book.status === "finished" && book.finishedOn === null
+  ).length;
 }
 
 /** A length we actually know. Missing totals are not guessed. */
@@ -46,17 +77,17 @@ export function averageKnownPageCount(
 
 export function getBookYearRecap(
   books: BookSummaryView[],
-  year: number
+  period: RecapPeriod
 ): BookYearRecap {
-  const finishedThisYear = getFinishedBooksForYear(books, year);
-  const ratedBooks = finishedThisYear.filter(
+  const finishedInPeriod = getFinishedBooksForPeriod(books, period);
+  const ratedBooks = finishedInPeriod.filter(
     (book): book is BookSummaryView & { rating: number } => book.rating !== null
   );
   const ratingTotal = ratedBooks.reduce((total, book) => total + book.rating, 0);
 
   return {
-    finishedBooks: finishedThisYear.length,
-    finishedPages: finishedThisYear.reduce(
+    finishedBooks: finishedInPeriod.length,
+    finishedPages: finishedInPeriod.reduce(
       (total, book) => total + (knownPageCount(book) ?? 0),
       0
     ),

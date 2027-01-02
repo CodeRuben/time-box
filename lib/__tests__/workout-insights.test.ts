@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
+  INSIGHT_DATE_SELECTION_STORAGE_KEY,
   buildWorkoutInsights,
-  constrainSelectedWorkoutTypes,
   isInsightRangeWithinLimit,
+  loadStoredInsightDateSelection,
   nextSelectedWorkoutTypes,
+  parseStoredInsightDateSelection,
+  saveStoredInsightDateSelection,
   type WorkoutInsightDay,
 } from "../workout-insights";
 import { hydrateWorkoutDayData } from "../workout-day-data";
@@ -262,23 +265,107 @@ describe("nextSelectedWorkoutTypes", () => {
   });
 });
 
-describe("constrainSelectedWorkoutTypes", () => {
-  it("unchecks types that have no workouts in range", () => {
-    expect(
-      constrainSelectedWorkoutTypes(
-        ["resistance", "cardio", "hybrid", "unknown"],
-        ["resistance", "cardio"],
-      ),
-    ).toEqual(["resistance", "cardio"]);
+describe("stored insight date selection", () => {
+  beforeEach(() => {
+    localStorage.clear();
   });
 
-  it("unchecks every type when the range has no workouts", () => {
+  it("parses valid preset and custom date selections", () => {
     expect(
-      constrainSelectedWorkoutTypes(
-        ["resistance", "cardio", "hybrid", "unknown"],
-        [],
-      ),
-    ).toEqual([]);
+      parseStoredInsightDateSelection({
+        type: "preset",
+        preset: "last-90-days",
+      }),
+    ).toEqual({ type: "preset", preset: "last-90-days" });
+
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "2026-01-01",
+        endDate: "2026-12-31",
+      }),
+    ).toEqual({
+      type: "custom",
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+    });
+  });
+
+  it("rejects invalid, reversed, or over-limit date selections", () => {
+    expect(
+      parseStoredInsightDateSelection({ type: "preset", preset: "invalid" }),
+    ).toBeNull();
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "2026-12-31",
+        endDate: "2026-01-01",
+      }),
+    ).toBeNull();
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "2000-01-01",
+        endDate: "2026-12-31",
+      }),
+    ).toBeNull();
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "not-a-date",
+        endDate: "2026-12-31",
+      }),
+    ).toBeNull();
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "2026-00-01",
+        endDate: "2026-12-31",
+      }),
+    ).toBeNull();
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "2025-99-01",
+        endDate: "2026-01-01",
+      }),
+    ).toBeNull();
+    expect(
+      parseStoredInsightDateSelection({
+        type: "custom",
+        startDate: "2026-02-31",
+        endDate: "2026-03-10",
+      }),
+    ).toBeNull();
+  });
+
+  it("saves and loads date selection from localStorage", () => {
+    expect(loadStoredInsightDateSelection()).toBeNull();
+
+    saveStoredInsightDateSelection({
+      type: "preset",
+      preset: "last-12-months",
+    });
+    expect(loadStoredInsightDateSelection()).toEqual({
+      type: "preset",
+      preset: "last-12-months",
+    });
+
+    saveStoredInsightDateSelection({
+      type: "custom",
+      startDate: "2026-06-01",
+      endDate: "2026-12-15",
+    });
+    expect(loadStoredInsightDateSelection()).toEqual({
+      type: "custom",
+      startDate: "2026-06-01",
+      endDate: "2026-12-15",
+    });
+  });
+
+  it("returns null when localStorage contains malformed JSON", () => {
+    localStorage.setItem(INSIGHT_DATE_SELECTION_STORAGE_KEY, "{bad-json");
+    expect(loadStoredInsightDateSelection()).toBeNull();
   });
 });
 

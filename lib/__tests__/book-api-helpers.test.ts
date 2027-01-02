@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   isValidDateParam,
   isValidationError,
+  needsExistingBookForPatch,
   resolveInitialStartedOn,
-  resolvePatchedStartedOn,
+  resolvePatchedBookDates,
   validateBookBody,
   validateEntryBody,
 } from "../book-api-helpers";
@@ -133,43 +134,106 @@ describe("resolveInitialStartedOn", () => {
   });
 });
 
-describe("resolvePatchedStartedOn", () => {
+describe("needsExistingBookForPatch", () => {
+  it("requires loading existing book only when status changes need date defaults", () => {
+    expect(needsExistingBookForPatch({ status: "reading" })).toBe(true);
+    expect(needsExistingBookForPatch({ status: "finished" })).toBe(true);
+    expect(
+      needsExistingBookForPatch({ status: "reading", startedOn: "2026-07-01" })
+    ).toBe(false);
+    expect(
+      needsExistingBookForPatch({ status: "finished", finishedOn: null })
+    ).toBe(false);
+    expect(needsExistingBookForPatch({ status: "abandoned" })).toBe(false);
+    expect(needsExistingBookForPatch({})).toBe(false);
+  });
+});
+
+describe("resolvePatchedBookDates", () => {
   it("populates today when transitioning a to-read book with null startedOn to reading", () => {
     expect(
-      resolvePatchedStartedOn(
-        { status: "to-read", startedOn: null },
-        "reading",
-        undefined,
+      resolvePatchedBookDates(
+        { status: "to-read", startedOn: null, finishedOn: null },
+        { status: "reading" },
         "2026-07-04"
       )
-    ).toBe("2026-07-04");
+    ).toEqual({ startedOn: "2026-07-04", finishedOn: undefined });
   });
 
-  it("does not overwrite an existing startedOn or explicit request value", () => {
+  it("populates today when transitioning a non-finished book with null finishedOn to finished", () => {
     expect(
-      resolvePatchedStartedOn(
-        { status: "to-read", startedOn: "2026-02-01" },
-        "reading",
-        undefined,
+      resolvePatchedBookDates(
+        { status: "reading", startedOn: "2026-12-01", finishedOn: null },
+        { status: "finished" },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: "2027-01-01" });
+    expect(
+      resolvePatchedBookDates(
+        { status: "to-read", startedOn: null, finishedOn: null },
+        { status: "finished" },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: "2027-01-01" });
+  });
+
+  it("preserves existing dates and explicit request values", () => {
+    expect(
+      resolvePatchedBookDates(
+        { status: "to-read", startedOn: "2026-02-01", finishedOn: null },
+        { status: "reading" },
         "2026-07-04"
       )
-    ).toBeUndefined();
+    ).toEqual({ startedOn: undefined, finishedOn: undefined });
     expect(
-      resolvePatchedStartedOn(
-        { status: "to-read", startedOn: null },
-        "reading",
-        "2026-07-03",
+      resolvePatchedBookDates(
+        { status: "to-read", startedOn: null, finishedOn: null },
+        { status: "reading", startedOn: "2026-07-03" },
         "2026-07-04"
       )
-    ).toBe("2026-07-03");
+    ).toEqual({ startedOn: "2026-07-03", finishedOn: undefined });
     expect(
-      resolvePatchedStartedOn(
-        { status: "finished", startedOn: null },
-        "reading",
-        undefined,
+      resolvePatchedBookDates(
+        { status: "finished", startedOn: null, finishedOn: null },
+        { status: "reading" },
         "2026-07-04"
       )
-    ).toBeUndefined();
+    ).toEqual({ startedOn: undefined, finishedOn: undefined });
+    expect(
+      resolvePatchedBookDates(
+        { status: "reading", startedOn: "2026-12-01", finishedOn: "2026-12-31" },
+        { status: "finished" },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: undefined });
+    expect(
+      resolvePatchedBookDates(
+        { status: "reading", startedOn: "2026-12-01", finishedOn: null },
+        { status: "finished", finishedOn: null },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: null });
+    expect(
+      resolvePatchedBookDates(
+        { status: "reading", startedOn: "2026-12-01", finishedOn: null },
+        { status: "finished", finishedOn: "2026-12-30" },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: "2026-12-30" });
+    expect(
+      resolvePatchedBookDates(
+        { status: "finished", startedOn: "2026-12-01", finishedOn: null },
+        { status: "finished" },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: undefined });
+    expect(
+      resolvePatchedBookDates(
+        { status: "reading", startedOn: "2026-12-01", finishedOn: null },
+        { status: "abandoned" },
+        "2027-01-01"
+      )
+    ).toEqual({ startedOn: undefined, finishedOn: undefined });
   });
 });
 
@@ -177,27 +241,51 @@ describe("buildStatusChangePatch", () => {
   it("includes today as startedOn when moving an unstarted to-read book to reading", () => {
     expect(
       buildStatusChangePatch(
-        { status: "to-read", startedOn: null },
+        { status: "to-read", startedOn: null, finishedOn: null },
         "reading",
         "2026-07-04"
       )
     ).toEqual({ status: "reading", startedOn: "2026-07-04" });
   });
 
-  it("omits startedOn when already started or moving to another status", () => {
+  it("includes today as finishedOn when moving a non-finished book with null finishedOn to finished", () => {
     expect(
       buildStatusChangePatch(
-        { status: "to-read", startedOn: "2026-02-01" },
+        { status: "reading", startedOn: "2026-12-01", finishedOn: null },
+        "finished",
+        "2027-01-01"
+      )
+    ).toEqual({ status: "finished", finishedOn: "2027-01-01" });
+  });
+
+  it("omits startedOn and finishedOn when already set or not applicable", () => {
+    expect(
+      buildStatusChangePatch(
+        { status: "to-read", startedOn: "2026-02-01", finishedOn: null },
         "reading",
         "2026-07-04"
       )
     ).toEqual({ status: "reading" });
     expect(
       buildStatusChangePatch(
-        { status: "to-read", startedOn: null },
+        { status: "to-read", startedOn: null, finishedOn: null },
         "abandoned",
         "2026-07-04"
       )
     ).toEqual({ status: "abandoned" });
+    expect(
+      buildStatusChangePatch(
+        { status: "reading", startedOn: "2026-12-01", finishedOn: "2026-12-28" },
+        "finished",
+        "2027-01-01"
+      )
+    ).toEqual({ status: "finished" });
+    expect(
+      buildStatusChangePatch(
+        { status: "finished", startedOn: "2026-12-01", finishedOn: null },
+        "finished",
+        "2027-01-01"
+      )
+    ).toEqual({ status: "finished" });
   });
 });

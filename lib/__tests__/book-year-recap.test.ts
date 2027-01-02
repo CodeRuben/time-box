@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { BookSummaryView } from "../reading-journal-types";
 import {
   averageKnownPageCount,
+  getAvailableRecapYears,
   getBookAuthorStats,
   getBookTagStats,
   getBookYearRecap,
+  getFinishedBooksForPeriod,
   getFinishedBooksForYear,
   getRatingDistribution,
+  getUndatedFinishedBooksCount,
 } from "../book-year-recap";
 
 function makeBook(
@@ -49,13 +52,15 @@ describe("getBookYearRecap", () => {
     expect(getBookYearRecap(books, 2026).finishedBooks).toBe(1);
   });
 
-  it("counts finished books without a finished date", () => {
+  it("excludes finished books without a finished date from specific years and includes them in all-time", () => {
     const books = [
       makeBook({ id: "undated", status: "finished", finishedOn: null }),
       makeBook({ id: "dated", status: "finished", finishedOn: "2026-03-01" }),
+      makeBook({ id: "prior", status: "finished", finishedOn: "2025-11-15" }),
     ];
 
-    expect(getBookYearRecap(books, 2026).finishedBooks).toBe(2);
+    expect(getBookYearRecap(books, 2026).finishedBooks).toBe(1);
+    expect(getBookYearRecap(books, "all").finishedBooks).toBe(3);
   });
 
   it("totals known pages and averages rated finished books", () => {
@@ -134,10 +139,47 @@ describe("getBookYearRecap", () => {
       "finished",
     ]);
   });
+  it("computes all-time totals across years and undated finished books", () => {
+    const books = [
+      makeBook({
+        id: "y2025",
+        status: "finished",
+        finishedOn: "2025-10-01",
+        totalPages: 300,
+        rating: 16,
+      }),
+      makeBook({
+        id: "y2026",
+        status: "finished",
+        finishedOn: "2026-03-01",
+        totalPages: 200,
+        rating: 20,
+      }),
+      makeBook({
+        id: "undated",
+        status: "finished",
+        finishedOn: null,
+        totalPages: 100,
+        rating: null,
+      }),
+      makeBook({
+        id: "reading",
+        status: "reading",
+        totalPages: 400,
+      }),
+    ];
+
+    expect(getBookYearRecap(books, "all")).toEqual({
+      finishedBooks: 3,
+      finishedPages: 600,
+      averageRating: 4.5,
+      currentlyReading: 1,
+    });
+  });
 });
 
 describe("getFinishedBooksForYear", () => {
-  it("matches the recap membership, including undated finished books", () => {
+  it("matches only finished books dated in the requested year", () => {
     const books = [
       makeBook({ id: "undated", status: "finished", finishedOn: null }),
       makeBook({ id: "dated", status: "finished", finishedOn: "2026-03-01" }),
@@ -149,10 +191,63 @@ describe("getFinishedBooksForYear", () => {
     ];
 
     expect(
-      getFinishedBooksForYear(books, 2026)
+      getFinishedBooksForYear(books, 2026).map((book) => book.id)
+    ).toEqual(["dated"]);
+  });
+});
+
+describe("getFinishedBooksForPeriod", () => {
+  it("filters by year when given a number and returns all finished books for 'all'", () => {
+    const books = [
+      makeBook({ id: "undated", status: "finished", finishedOn: null }),
+      makeBook({ id: "y2026", status: "finished", finishedOn: "2026-03-01" }),
+      makeBook({ id: "y2025", status: "finished", finishedOn: "2025-12-31" }),
+      makeBook({ id: "reading", status: "reading", finishedOn: "2026-04-01" }),
+      makeBook({ id: "abandoned", status: "abandoned", finishedOn: "2026-04-01" }),
+      makeBook({ id: "to-read", status: "to-read", finishedOn: "2026-04-01" }),
+    ];
+
+    expect(
+      getFinishedBooksForPeriod(books, 2026).map((book) => book.id)
+    ).toEqual(["y2026"]);
+    expect(
+      getFinishedBooksForPeriod(books, "all")
         .map((book) => book.id)
         .sort()
-    ).toEqual(["dated", "undated"]);
+    ).toEqual(["undated", "y2025", "y2026"]);
+  });
+});
+
+describe("getAvailableRecapYears", () => {
+  it("extracts unique finished years sorted descending, always includes currentYear, and ignores non-finished books", () => {
+    const books = [
+      makeBook({ id: "a", status: "finished", finishedOn: "2024-05-10" }),
+      makeBook({ id: "b", status: "finished", finishedOn: "2026-01-12" }),
+      makeBook({ id: "c", status: "finished", finishedOn: "2026-11-20" }),
+      makeBook({ id: "d", status: "finished", finishedOn: null }),
+      makeBook({ id: "e", status: "finished", finishedOn: "bad-date" }),
+      makeBook({ id: "f", status: "to-read", finishedOn: "2023-02-01" }),
+      makeBook({ id: "g", status: "abandoned", finishedOn: "2022-07-04" }),
+      makeBook({ id: "h", status: "reading", finishedOn: "2021-03-03" }),
+    ];
+
+    expect(getAvailableRecapYears(books, 2027)).toEqual([2027, 2026, 2024]);
+    expect(getAvailableRecapYears(books, 2026)).toEqual([2026, 2024]);
+  });
+});
+
+describe("getUndatedFinishedBooksCount", () => {
+  it("counts only finished books with a null finishedOn date", () => {
+    const books = [
+      makeBook({ id: "a", status: "finished", finishedOn: null }),
+      makeBook({ id: "b", status: "finished", finishedOn: null }),
+      makeBook({ id: "c", status: "finished", finishedOn: "2026-02-01" }),
+      makeBook({ id: "d", status: "reading", finishedOn: null }),
+      makeBook({ id: "e", status: "abandoned", finishedOn: null }),
+      makeBook({ id: "f", status: "to-read", finishedOn: null }),
+    ];
+
+    expect(getUndatedFinishedBooksCount(books)).toBe(2);
   });
 });
 

@@ -16,10 +16,12 @@ import { HistoricalInsightsSheet } from "./components/historical-insights-sheet"
 import { SelectedDayCard } from "./components/selected-day-card";
 import { WorkoutCalendar } from "./components/workout-calendar";
 import { useWorkoutExport } from "./hooks/use-workout-export";
+import { prefetchWorkoutInsights } from "./hooks/use-workout-insights";
 import { useWorkoutTrackerPage } from "./hooks/use-workout-tracker-page";
 
 function WorkoutTrackerPageContent() {
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const insightsUserKey = session?.user?.id ?? session?.user?.email ?? null;
   const [isInsightsOpen, setIsInsightsOpen] = useState(false);
   const {
     calendarDays,
@@ -86,6 +88,8 @@ function WorkoutTrackerPageContent() {
               variant="outline"
               size="icon"
               className="will-change-transform ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+              onPointerEnter={() => prefetchWorkoutInsights(status, insightsUserKey)}
+              onFocus={() => prefetchWorkoutInsights(status, insightsUserKey)}
               onClick={() => setIsInsightsOpen(true)}
               aria-label="Workout Insights"
               title="Workout Insights"
