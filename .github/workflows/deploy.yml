@@ -10,6 +10,47 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        env:
+          DATABASE_URL: file:./prisma/build.db
+        run: pnpm exec prisma generate --config ./prisma.config.ts
+
+      - name: Build application
+        env:
+          DATABASE_URL: file:./prisma/build.db
+        run: pnpm build
+
+      - name: Upload .next build to Vultr staging directory
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/deploy_key"
+          trap 'rm -f "$KEY_PATH"' EXIT
+          printf '%s\n' "$SERVER_SSH_KEY" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          rsync -az --delete --exclude 'cache' \
+            -e "ssh -i \"$KEY_PATH\" -o StrictHostKeyChecking=accept-new" \
+            .next/ "$SERVER_USER@$SERVER_HOST:/var/www/time-box/.next-staging/"
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
