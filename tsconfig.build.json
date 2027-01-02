@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules",
+    ".next-verify",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "lib/__tests__"
+  ]
+}
