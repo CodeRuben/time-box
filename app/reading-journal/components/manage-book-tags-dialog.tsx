@@ -142,7 +142,6 @@ export function ManageBookTagsDialog({
             <Button
               type="submit"
               disabled={isUpdating}
-              className="active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
             >
               Add tag
             </Button>

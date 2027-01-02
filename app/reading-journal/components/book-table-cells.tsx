@@ -12,6 +12,7 @@ import {
 import { BookCoverImage } from "./book-cover-image";
 import { isPlainLeftClick } from "@/lib/view-transition";
 import { useBookTransition } from "./book-transition-context";
+import { JOURNAL_PRESSABLE } from "./journal-pressable";
 
 export function getStatusLabel(status: BookSummaryView["status"]): string {
   return (
@@ -149,9 +150,10 @@ export function TagsButton({
     <button
       type="button"
       className={cn(
-        "relative z-10 cursor-pointer items-center outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        JOURNAL_PRESSABLE,
+        "relative z-10 items-center",
         compact
-          ? "inline-flex max-w-28 gap-1 truncate rounded px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"
+          ? "inline-flex max-w-28 gap-1 truncate rounded px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground hover:bg-muted hover:text-foreground"
           : labeled
             ? "flex w-full min-w-0 max-w-48 flex-wrap gap-1.5 text-left font-mono text-[11px] text-muted-foreground hover:text-foreground"
             : "inline-flex rounded-full bg-muted/80 px-2 py-0.5 text-xs font-medium tabular-nums text-foreground hover:bg-muted"

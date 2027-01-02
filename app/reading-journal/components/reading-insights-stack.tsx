@@ -10,6 +10,7 @@ import {
 } from "@/lib/book-year-recap";
 import type { BookSummaryView } from "@/lib/reading-journal-types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { JOURNAL_PRESSABLE } from "./journal-pressable";
 
 function pinSelectedBeyondTopN<T extends { key: string }>(
   stats: T[],
@@ -92,7 +93,8 @@ export function ReadingInsightsStack({
                     aria-pressed={active}
                     onClick={() => onToggleAuthor(author.key)}
                     className={cn(
-                      "inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs outline-none transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none motion-reduce:active:scale-100",
+                      JOURNAL_PRESSABLE,
+                      "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs",
                       active
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-background text-foreground hover:border-foreground/30 hover:bg-muted/60"
@@ -175,7 +177,8 @@ export function ReadingInsightsStack({
                   aria-pressed={active}
                   onClick={() => onToggleTag(tag.key)}
                   className={cn(
-                    "flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-1.5 font-mono text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                    JOURNAL_PRESSABLE,
+                    "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 font-mono text-xs",
                     active
                       ? "bg-primary/12 text-primary ring-1 ring-primary/30"
                       : "hover:bg-muted/60"

@@ -245,7 +245,6 @@ export function AddBookDialog({
               <Button
                 type="submit"
                 disabled={!form.title.trim() || isCreating}
-                className="transition-transform duration-150 active:scale-[0.97] ease-out will-change-transform motion-reduce:transition-none motion-reduce:active:scale-100"
               >
                 {status === "to-read" ? "Add to list" : "Add book"}
               </Button>

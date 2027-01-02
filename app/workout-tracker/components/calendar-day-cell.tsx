@@ -86,7 +86,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
       aria-pressed={isSelected}
       className={cn(
         "relative flex min-h-12 cursor-pointer flex-col justify-between rounded-xl border p-1.5 text-left sm:min-h-[108px] sm:p-2",
-        "transition-[background-color,border-color,transform,box-shadow] duration-150 ease-out active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100",
+        "transition-[background-color,border-color,transform,scale,box-shadow] duration-150 ease-out-quint active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100",
         getCalendarDayTileClass({
           outsideMonth,
           hasWorkouts: dayWorkouts.length > 0,
@@ -99,7 +99,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
         <span
           className={cn(
             "text-xs font-semibold tabular-nums sm:text-sm",
-            isToday && "font-bold text-primary",
+            isToday && "font-bold text-[var(--workout-today-number)]",
             outsideMonth && !isSelected && "font-medium",
           )}
         >

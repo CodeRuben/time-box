@@ -26,6 +26,7 @@ import {
   TagsButton,
   bookHref,
 } from "./book-table-cells";
+import { JOURNAL_PRESSABLE } from "./journal-pressable";
 
 const SORT_OPTIONS: { value: ToReadSortKey; label: string }[] = [
   { value: "recent", label: "Recent" },
@@ -89,7 +90,7 @@ function ToReadBookRow({
           variant="outline"
           size="sm"
           aria-label={`Start reading ${book.title}`}
-          className="relative z-10 h-7 gap-1.5 px-2.5 text-xs transition-transform duration-150 active:scale-[0.97] ease-out motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="relative z-10 h-7 gap-1.5 px-2.5 text-xs"
           onClick={(event) => {
             event.stopPropagation();
             void onStartReading(book.id);
@@ -159,7 +160,8 @@ export function ToReadCard({
                   setPage(1);
                 }}
                 className={cn(
-                  "cursor-pointer rounded px-2 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  JOURNAL_PRESSABLE,
+                  "rounded px-2 py-0.5",
                   sortBy === option.value
                     ? "bg-primary/12 font-semibold text-primary"
                     : "hover:text-foreground"

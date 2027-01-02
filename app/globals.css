@@ -96,15 +96,18 @@
   --journal-hero-bg: var(--card);
   --journal-hero-border: var(--border);
   --journal-hero-quote-bg: oklch(0.978 0 0);
-  --journal-hero-inset: oklch(1 0 0 / 62%);
-  --journal-hero-inset-hover: oklch(1 0 0 / 90%);
-  --journal-hero-active-bg: oklch(1 0 0);
+  --journal-hero-inset: oklch(0.978 0 0);
+  --journal-hero-inset-hover: oklch(0.96 0 0);
+  --journal-hero-active-bg: oklch(0.945 0 0);
   --journal-hero-active-border: oklch(0.76 0 0);
   --journal-hero-badge-bg: var(--primary);
   --journal-hero-badge-fg: var(--primary-foreground);
   --journal-hero-accent: var(--primary);
   --journal-recap-bg: oklch(0.972 0 0);
   --journal-recap-border: var(--border);
+  --workout-today-glow-start: color-mix(in oklch, var(--primary) 8%, transparent);
+  --workout-today-glow-mid: color-mix(in oklch, var(--primary) 3%, transparent);
+  --workout-today-number: var(--primary);
 }
 
 :root[data-theme="daylight"] {
@@ -149,15 +152,18 @@
   --journal-hero-bg: var(--card);
   --journal-hero-border: var(--border);
   --journal-hero-quote-bg: oklch(0.955 0.018 246);
-  --journal-hero-inset: oklch(0.945 0.026 246);
-  --journal-hero-inset-hover: oklch(0.93 0.034 246);
-  --journal-hero-active-bg: oklch(1 0 0);
+  --journal-hero-inset: oklch(0.975 0.01 248);
+  --journal-hero-inset-hover: oklch(0.955 0.018 246);
+  --journal-hero-active-bg: oklch(0.94 0.028 248);
   --journal-hero-active-border: oklch(0.76 0.065 248);
   --journal-hero-badge-bg: var(--primary);
   --journal-hero-badge-fg: var(--primary-foreground);
   --journal-hero-accent: var(--primary);
   --journal-recap-bg: oklch(0.962 0.012 248);
   --journal-recap-border: oklch(0.89 0.018 248);
+  --workout-today-glow-start: color-mix(in oklch, var(--primary) 14%, transparent);
+  --workout-today-glow-mid: color-mix(in oklch, var(--primary) 5%, transparent);
+  --workout-today-number: var(--primary);
 }
 
 .dark,
@@ -211,6 +217,9 @@
   --journal-hero-accent: var(--primary);
   --journal-recap-bg: oklch(0.225 0 0);
   --journal-recap-border: var(--border);
+  --workout-today-glow-start: color-mix(in oklch, var(--primary) 12%, transparent);
+  --workout-today-glow-mid: color-mix(in oklch, var(--primary) 4%, transparent);
+  --workout-today-number: var(--primary);
 }
 
 .dark[data-theme="midnight"] {
@@ -263,6 +272,9 @@
   --journal-hero-accent: var(--primary);
   --journal-recap-bg: oklch(0.235 0.044 255);
   --journal-recap-border: oklch(0.35 0.05 255);
+  --workout-today-glow-start: color-mix(in oklch, var(--primary) 20%, transparent);
+  --workout-today-glow-mid: color-mix(in oklch, var(--primary) 7%, transparent);
+  --workout-today-number: var(--foreground);
 }
 
 @layer base {
@@ -464,8 +476,8 @@
 
 ::view-transition-group(book-cover-hero) {
   z-index: 2;
-  animation-duration: 360ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out-quint);
 }
 
 ::view-transition-old(book-cover-hero),
@@ -505,21 +517,12 @@
   }
 }
 
-/* Workout calendar today tile glow — adapts to active theme's primary token */
+/* Workout calendar today tile wash — tuned per theme for day-number contrast */
 .workout-today-glow {
   background-image: radial-gradient(
     115% 85% at 50% 0%,
-    color-mix(in oklch, var(--primary) 34%, transparent) 0%,
-    color-mix(in oklch, var(--primary) 12%, transparent) 48%,
-    transparent 100%
-  );
-}
-
-.dark .workout-today-glow {
-  background-image: radial-gradient(
-    115% 85% at 50% 0%,
-    color-mix(in oklch, var(--primary) 42%, transparent) 0%,
-    color-mix(in oklch, var(--primary) 14%, transparent) 52%,
+    var(--workout-today-glow-start) 0%,
+    var(--workout-today-glow-mid) 48%,
     transparent 100%
   );
 }

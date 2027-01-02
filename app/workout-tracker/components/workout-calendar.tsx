@@ -127,7 +127,7 @@ export function WorkoutCalendar({
               variant="outline"
               size="sm"
               onClick={onGoToToday}
-              className="hidden h-8 rounded-full px-3 text-xs font-medium transition-transform ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 sm:inline-flex"
+              className="hidden h-8 rounded-full px-3 text-xs font-medium sm:inline-flex"
             >
               Today
             </Button>
@@ -137,7 +137,7 @@ export function WorkoutCalendar({
               size="icon"
               onClick={onPreviousMonth}
               aria-label="Previous month"
-              className="size-8 rounded-full transition-transform ease-out active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="size-8 rounded-full active:scale-[0.96]"
             >
               <ChevronLeft className="size-4" />
             </Button>
@@ -147,7 +147,7 @@ export function WorkoutCalendar({
               size="icon"
               onClick={onNextMonth}
               aria-label="Next month"
-              className="size-8 rounded-full transition-transform ease-out active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100"
+              className="size-8 rounded-full active:scale-[0.96]"
             >
               <ChevronRight className="size-4" />
             </Button>

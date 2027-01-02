@@ -24,6 +24,7 @@ import {
   bookHref,
   formatCompactMonthYear,
 } from "./book-table-cells";
+import { JOURNAL_PRESSABLE } from "./journal-pressable";
 
 type HistoryFilter = "finished" | "abandoned" | "all";
 type SortKey = "recent" | "rating" | "pages";
@@ -228,7 +229,8 @@ export function ReadingHistoryCard({
                   setPage(1);
                 }}
                 className={cn(
-                  "cursor-pointer rounded-md px-2.5 py-0.5 capitalize outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  JOURNAL_PRESSABLE,
+                  "rounded-md px-2.5 py-0.5 capitalize",
                   statusFilter === filter
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:text-foreground"
@@ -254,7 +256,8 @@ export function ReadingHistoryCard({
                   setPage(1);
                 }}
                 className={cn(
-                  "cursor-pointer rounded px-2 py-0.5 capitalize outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  JOURNAL_PRESSABLE,
+                  "rounded px-2 py-0.5 capitalize",
                   sortBy === sort
                     ? "bg-primary/12 font-semibold text-primary"
                     : "hover:text-foreground"

@@ -10,6 +10,7 @@ import type { BookSummaryView } from "@/lib/reading-journal-types";
 import { Button } from "@/components/ui/button";
 import { BookCoverThumb, bookHref, formatShortDate } from "./book-table-cells";
 import { useBookTransition } from "./book-transition-context";
+import { JOURNAL_PRESSABLE } from "./journal-pressable";
 
 interface CurrentlyReadingHeroProps {
   books: BookSummaryView[];
@@ -79,7 +80,7 @@ function CircularMeter({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="text-[var(--journal-hero-accent)]"
+          className="text-[var(--journal-hero-accent)] transition-[stroke-dashoffset] duration-250 ease-out-quint motion-reduce:transition-none"
         />
       </svg>
       <span className="absolute font-mono text-base font-bold tabular-nums text-foreground">
@@ -131,7 +132,8 @@ function ActiveBookSwitcher({
               aria-pressed={active}
               onClick={() => onSelect(book.id)}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-[color,background-color,border-color,transform] duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100",
+                JOURNAL_PRESSABLE,
+                "flex items-center gap-2.5 rounded-xl border px-2.5 py-2 text-left",
                 active
                   ? "border-[var(--journal-hero-active-border)] bg-[var(--journal-hero-active-bg)] shadow-xs"
                   : "border-transparent bg-[var(--journal-hero-inset)] hover:bg-[var(--journal-hero-inset-hover)]"
@@ -210,7 +212,7 @@ export function CurrentlyReadingHero({
   return (
     <section
       aria-label="Currently reading"
-      className="relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl border bg-card p-5 shadow-md lg:col-span-8 sm:p-6"
+      className="relative flex h-full flex-col justify-between gap-5 overflow-hidden rounded-2xl border bg-card p-5 shadow-sm lg:col-span-8 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--journal-hero-badge-bg)] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--journal-hero-badge-fg)]">

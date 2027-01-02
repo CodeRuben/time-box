@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { JOURNAL_PRESSABLE } from "./journal-pressable";
 
 export const CARD_PAGE_SIZE_OPTIONS = [5, 10, 15] as const;
 export type CardPageSize = (typeof CARD_PAGE_SIZE_OPTIONS)[number];
@@ -61,7 +62,8 @@ export function BookListPaginationFooter({
               aria-pressed={pageSize === size}
               onClick={() => onPageSizeChange(size)}
               className={cn(
-                "cursor-pointer rounded px-1.5 py-0.5 text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                JOURNAL_PRESSABLE,
+                "rounded px-1.5 py-0.5 text-[11px]",
                 pageSize === size
                   ? "bg-muted font-semibold text-foreground"
                   : "hover:text-foreground"
